@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -85,6 +86,7 @@ STATUS_TEXT = {
 
 class MainWindow(QMainWindow):
     update_checked = Signal(dict)
+    update_progress = Signal(dict)
 
     def __init__(self, node: AsterNode, *, minimized: bool = False):
         super().__init__()
@@ -115,6 +117,9 @@ class MainWindow(QMainWindow):
         self._update_busy = False
         self._update_url = ""
         self._update_checked = False
+        self._latest_desktop: dict[str, Any] = {}
+        self._update_download_busy = False
+        self._update_cancel = threading.Event()
 
         self.setWindowTitle(f"{APP_NAME} · {APP_CN}")
         self.setWindowIcon(app_icon())
@@ -127,6 +132,7 @@ class MainWindow(QMainWindow):
         self._refresh()
         self._start_timers()
         self.update_checked.connect(self._apply_update_result)
+        self.update_progress.connect(self._on_update_progress)
         QTimer.singleShot(120, self._after_show)
         QTimer.singleShot(1800, lambda: self.check_updates(manual=False))
 
@@ -633,11 +639,14 @@ class MainWindow(QMainWindow):
         self.update_btn.setObjectName("Soft")
         self.update_btn.setFixedHeight(34)
         self.update_btn.clicked.connect(lambda: self.check_updates(manual=True))
-        self.update_download = QPushButton("下载新版")
+        self.update_download = QPushButton("下载更新")
         self.update_download.setObjectName("Primary")
-        self.update_download.setFixedHeight(34)
+        self.update_download.setFixedHeight(40)
+        # 中文按钮在 150% 缩放下会被 QSS 的左右 padding 吃掉文字，给足固定宽度。
+        self.update_download.setFixedWidth(172)
+        self.update_download.setCursor(Qt.CursorShape.PointingHandCursor)
         self.update_download.hide()
-        self.update_download.clicked.connect(self.open_update_page)
+        self.update_download.clicked.connect(self.start_update_download)
         update_row.addWidget(self.update_status, 1)
         update_row.addWidget(self.update_btn)
         update_row.addWidget(self.update_download)
@@ -1372,6 +1381,7 @@ class MainWindow(QMainWindow):
         manual = bool(result.get("_manual"))
         latest = result.get("latest") if isinstance(result.get("latest"), dict) else None
         desktop = (latest or {}).get("desktop") if isinstance(latest, dict) else None
+        self._latest_desktop = dict(desktop) if isinstance(desktop, dict) else {}
         latest_version = str((latest or {}).get("version") or "")
         newer = bool(
             desktop
@@ -1394,9 +1404,12 @@ class MainWindow(QMainWindow):
             from ..update import DOWNLOAD_PAGE
 
             self._update_url = str((latest or {}).get("page") or DOWNLOAD_PAGE)
+            self._set_update_download_text("下载更新")
+            self.update_download.setEnabled(True)
             self.update_download.show()
             if manual:
                 self.toast(f"发现新版本 {version}")
+                self._show_update_dialog(version)
             elif self.tray:
                 self.tray.showMessage(
                     APP_NAME,
@@ -1410,7 +1423,27 @@ class MainWindow(QMainWindow):
             if manual:
                 self.toast("已是最新版本")
 
+    def _show_update_dialog(self, version: str) -> None:
+        """手动检查更新时给出一个不会被裁切按钮的确认窗口。"""
+        box = QMessageBox(self)
+        box.setWindowTitle("Aster 更新")
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setText(f"Aster {version} 已发布")
+        box.setInformativeText(
+            "点击“下载更新”后会在本地下载并校验安装包；"
+            "下载完成后 Aster 会自动安装并重启。"
+        )
+        download_btn = box.addButton("下载更新", QMessageBox.ButtonRole.AcceptRole)
+        download_btn.setObjectName("Primary")
+        download_btn.setMinimumSize(176, 40)
+        later_btn = box.addButton("稍后", QMessageBox.ButtonRole.RejectRole)
+        later_btn.setMinimumSize(88, 40)
+        box.exec()
+        if box.clickedButton() is download_btn:
+            self.start_update_download()
+
     def open_update_page(self) -> None:
+        """保留给「更新源没有直链」时的兜底。"""
         try:
             from ..update import DOWNLOAD_PAGE
 
@@ -1419,6 +1452,166 @@ class MainWindow(QMainWindow):
             url = self._update_url
         if url:
             QDesktopServices.openUrl(QUrl(url))
+
+    def start_update_download(self) -> None:
+        if self._update_download_busy:
+            return
+        desktop = dict(self._latest_desktop or {})
+        try:
+            from ..updater import is_installed_build
+        except Exception:
+            is_installed_build = lambda: False  # noqa: E731 - 兜底，不阻断下载
+
+        installed = bool(is_installed_build())
+        kind = "setup" if installed else "portable"
+        asset = desktop.get(kind) if isinstance(desktop.get(kind), dict) else {}
+        url = str((asset or {}).get("url") or "").strip()
+        expected = str((asset or {}).get("sha256") or "").strip()
+        if not url:
+            # 兼容旧版清单（只有顶层 url）；便携版不能拿安装包直接替换。
+            legacy = str(desktop.get("url") or "").strip()
+            if legacy and installed:
+                url = legacy
+                expected = str(desktop.get("sha256") or "").strip()
+                kind = "setup"
+        if not url:
+            self._reset_update_download(
+                "更新源没有提供适合当前版本的下载文件，请到官网下载"
+            )
+            self.open_update_page()
+            return
+
+        version = str(desktop.get("version") or "new")
+        target_name = (
+            f"Aster-Setup-{version}.exe" if kind == "setup" else f"Aster-{version}.exe"
+        )
+        target = Path(tempfile.gettempdir()) / target_name
+        self._update_download_busy = True
+        self._update_cancel = threading.Event()
+        self.update_btn.setEnabled(False)
+        self.update_download.setEnabled(False)
+        self._set_update_download_text("准备下载…")
+        self.update_status.setText("正在连接更新服务器…")
+
+        def work() -> None:
+            from ..update import UpdateCancelled, download_update
+
+            try:
+
+                def report(done: int, total: int, speed: int) -> None:
+                    self.update_progress.emit(
+                        {"phase": "download", "done": done, "total": total, "speed": speed}
+                    )
+
+                path = download_update(
+                    url,
+                    target,
+                    expected,
+                    progress=report,
+                    cancel=self._update_cancel,
+                )
+                self.update_progress.emit(
+                    {
+                        "phase": "downloaded",
+                        "path": str(path),
+                        "version": version,
+                        "kind": kind,
+                    }
+                )
+            except UpdateCancelled:
+                self.update_progress.emit({"phase": "cancelled"})
+            except Exception as exc:  # noqa: BLE001 - 下载错误要原样反馈给用户
+                self.update_progress.emit({"phase": "error", "error": str(exc)})
+
+        threading.Thread(target=work, name="aster-update-download", daemon=True).start()
+
+    def _set_update_download_text(self, text: str) -> None:
+        """保持按钮宽度固定，避免不同阶段的长短文案把文字挤没。"""
+        self.update_download.setText(text)
+        self.update_download.setToolTip(text)
+
+    def _on_update_progress(self, event: dict[str, Any]) -> None:
+        phase = str(event.get("phase") or "")
+        if phase == "download":
+            done = int(event.get("done") or 0)
+            total = int(event.get("total") or 0)
+            speed = int(event.get("speed") or 0)
+            percent = min(100, int(done * 100 / total)) if total > 0 else 0
+            if total > 0:
+                self.update_status.setText(
+                    f"正在下载更新 {percent}% · {human_size(done)} / {human_size(total)}"
+                    + (f" · {human_size(speed)}/s" if speed > 0 else "")
+                )
+                self._set_update_download_text(f"下载中 {percent}%")
+            else:
+                self.update_status.setText(
+                    f"正在下载更新 · {human_size(done)}"
+                    + (f" · {human_size(speed)}/s" if speed > 0 else "")
+                )
+                self._set_update_download_text("下载中…")
+            return
+        if phase == "downloaded":
+            path = Path(str(event.get("path") or ""))
+            version = str(event.get("version") or "")
+            kind = str(event.get("kind") or "setup")
+            self.update_status.setText("下载完成，正在准备安装…")
+            self._set_update_download_text("正在安装…")
+            self._install_downloaded_update(path, version, kind)
+            return
+        if phase == "cancelled":
+            self._reset_update_download("已取消更新下载")
+            return
+        if phase == "error":
+            self._reset_update_download(f"更新失败：{event.get('error') or '未知错误'}")
+            if self._toast:
+                self.toast("下载更新失败")
+
+    def _reset_update_download(self, message: str) -> None:
+        self._update_download_busy = False
+        self.update_btn.setEnabled(True)
+        self.update_download.setEnabled(True)
+        self._set_update_download_text("重试下载")
+        self.update_status.setText(message)
+
+    def _install_downloaded_update(self, path: Path, version: str, kind: str) -> None:
+        try:
+            from ..updater import (
+                frozen_executable,
+                is_installed_build,
+                launch_installer,
+                launch_portable_replace,
+            )
+        except Exception as exc:  # pragma: no cover - 仅 Windows 运行
+            self._reset_update_download(f"无法加载更新器：{exc}")
+            return
+        if not path.is_file():
+            self._reset_update_download("更新包不存在，请重试")
+            return
+        installed = is_installed_build()
+        if kind == "setup" or installed:
+            if installed and kind != "setup":
+                self._reset_update_download("更新包类型与当前安装不匹配，请到官网下载")
+                return
+            if not launch_installer(path):
+                self._reset_update_download("无法启动安装程序，可能取消了管理员授权")
+                return
+        else:
+            target = frozen_executable()
+            if target is None:
+                self._reset_update_download("开发模式不能自动替换程序，请使用安装包更新")
+                return
+            if not launch_portable_replace(path, target):
+                self._reset_update_download("无法启动免安装版替换程序，请检查目录权限")
+                return
+        self.update_status.setText(f"v{version} 即将安装，Aster 会自动重启…")
+        self._set_update_download_text("即将重启…")
+        QTimer.singleShot(350, self._quit_for_update)
+
+    def _quit_for_update(self) -> None:
+        self._quitting = True
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
 
     def apply_theme(self, theme: str) -> None:
         theme = "dark" if theme == "dark" else "light"

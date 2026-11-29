@@ -90,6 +90,11 @@ object UpdateChecker {
             pageUrl = pageUrl,
             released = data.optString("released").trim(),
             source = "website",
+            sha256 = cleanSha(android?.optString("sha256").orEmpty()),
+            size = android?.optLong("size", 0L) ?: 0L,
+            assetName = android?.optString("assetName").orEmpty().ifBlank {
+                downloadUrl.substringAfterLast('/').substringBefore('?')
+            },
         )
     }
 
@@ -100,6 +105,9 @@ object UpdateChecker {
         if (version.isEmpty()) return null
 
         var apkUrl = ""
+        var apkSha = ""
+        var apkSize = 0L
+        var apkName = ""
         val assets = data.optJSONArray("assets")
         if (assets != null) {
             for (index in 0 until assets.length()) {
@@ -109,6 +117,9 @@ object UpdateChecker {
                 if (url.isEmpty()) continue
                 if (name.endsWith(".apk")) {
                     apkUrl = url
+                    apkName = asset.optString("name").trim()
+                    apkSha = cleanSha(asset.optString("digest"))
+                    apkSize = asset.optLong("size", 0L)
                     break
                 }
             }
@@ -122,7 +133,16 @@ object UpdateChecker {
             pageUrl = pageUrl,
             released = data.optString("published_at").trim().take(10),
             source = "github",
+            sha256 = apkSha,
+            size = apkSize,
+            assetName = apkName,
         )
+    }
+
+    private fun cleanSha(value: String?): String {
+        val text = value.orEmpty().trim().lowercase(Locale.ROOT)
+        val hash = if (text.startsWith("sha256:")) text.removePrefix("sha256:").trim() else text
+        return if (hash.matches(Regex("[0-9a-f]{64}"))) hash else ""
     }
 
     private fun fetchJson(url: String): JSONObject? {
@@ -177,6 +197,9 @@ data class UpdateInfo(
     val pageUrl: String,
     val released: String,
     val source: String,
+    val sha256: String = "",
+    val size: Long = 0L,
+    val assetName: String = "",
 )
 
 sealed interface UpdateCheckResult {

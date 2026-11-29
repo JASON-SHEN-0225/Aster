@@ -432,7 +432,7 @@ class DownloadService : Service() {
         private const val PROGRESS_INTERVAL_MS = 400L
         private const val STOP_GRACE_MS = 300L
         private val DEFAULT_UA: String =
-            System.getProperty("http.agent") ?: "Aster/3.0.0 (Android)"
+            System.getProperty("http.agent") ?: "Aster/3.1.1 (Android)"
 
         const val EXTRA_URL = "url"
         const val EXTRA_FILENAME = "filename"

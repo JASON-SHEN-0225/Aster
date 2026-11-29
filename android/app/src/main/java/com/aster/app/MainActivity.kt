@@ -20,6 +20,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.util.Base64
 import android.util.Log
 import android.view.View
@@ -38,11 +39,13 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -51,6 +54,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.google.zxing.integration.android.IntentIntegrator
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -98,6 +102,9 @@ class MainActivity : Activity() {
     private var lastTransferNotifyAt = 0L
     private var updateCheckInFlight = false
     private var updateDialog: AlertDialog? = null
+    private var updateProgressDialog: AlertDialog? = null
+    private var updateDownloadInFlight = false
+    private var pendingInstallFile: File? = null
     private var sslDialog: AlertDialog? = null
     private val sslQueue = mutableListOf<SslErrorHandler>()
     private var sslCertKey: String? = null
@@ -1107,6 +1114,19 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ 生命周期
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQ_INSTALL_PERMISSION) {
+            val file = pendingInstallFile
+            pendingInstallFile = null
+            if (file != null) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                    launchPackageInstaller(file)
+                } else {
+                    toast(R.string.update_install_permission_failed)
+                }
+            }
+            return
+        }
+
         if (requestCode == REQ_FILE || requestCode == REQ_FOLDER) {
             val callback = pendingFileCallback
             pendingFileCallback = null
@@ -1217,6 +1237,11 @@ class MainActivity : Activity() {
         if (webLayer.visibility == View.VISIBLE && errorView.visibility != View.VISIBLE) {
             startThemePolling()
         }
+        val file = pendingInstallFile
+        if (file != null && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
+            pendingInstallFile = null
+            launchPackageInstaller(file)
+        }
     }
 
     override fun onPause() {
@@ -1276,6 +1301,9 @@ class MainActivity : Activity() {
         transferActive = false
         updateDialog?.dismiss()
         updateDialog = null
+        updateProgressDialog?.dismiss()
+        updateProgressDialog = null
+        UpdateDownloader.cancel()
         pendingDownloads.clear()
         pendingFileCallback?.onReceiveValue(null)
         pendingFileCallback = null
@@ -1617,17 +1645,149 @@ class MainActivity : Activity() {
         } else {
             getString(R.string.update_message, info.version, notes)
         }
-        // 用户选择的是「提示 + 打开下载页」，所以优先官网/GitHub release 页；
-        // 只在页面地址缺失时才退回 apk 直链。
-        val downloadUrl = info.pageUrl.ifBlank { info.downloadUrl }
-            .ifBlank { UpdateChecker.DOWNLOAD_PAGE }
+        val localDownload = info.downloadUrl.isNotBlank()
         updateDialog = AlertDialog.Builder(this)
             .setTitle(R.string.update_title)
             .setMessage(message)
-            .setPositiveButton(R.string.update_download) { _, _ -> openUpdatePage(downloadUrl) }
+            .setPositiveButton(R.string.update_download) { _, _ ->
+                if (localDownload) {
+                    beginUpdateDownload(info)
+                } else {
+                    openUpdatePage(info.pageUrl.ifBlank { UpdateChecker.DOWNLOAD_PAGE })
+                }
+            }
             .setNegativeButton(R.string.update_later, null)
             .setOnDismissListener { updateDialog = null }
             .show()
+    }
+
+    private fun beginUpdateDownload(info: UpdateInfo) {
+        if (isFinishing || isDestroyed || updateDownloadInFlight) return
+        if (info.downloadUrl.isBlank()) {
+            openUpdatePage(info.pageUrl.ifBlank { UpdateChecker.DOWNLOAD_PAGE })
+            return
+        }
+        updateDownloadInFlight = true
+        updateProgressDialog?.dismiss()
+        val density = resources.displayMetrics.density
+        val padding = (20 * density).toInt()
+        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            isIndeterminate = true
+        }
+        val status = TextView(this).apply {
+            text = getString(R.string.update_downloading)
+            setPadding(padding, padding / 2, padding, 0)
+        }
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(
+                progressBar,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            addView(
+                status,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+        updateProgressDialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.update_install_title, info.version))
+            .setView(layout)
+            .setNegativeButton(R.string.update_cancel) { _, _ -> UpdateDownloader.cancel() }
+            .setOnDismissListener { updateProgressDialog = null }
+            .show()
+        UpdateDownloader.download(
+            this,
+            info,
+            onProgress = { progress ->
+                if (!isFinishing && !isDestroyed) {
+                    progressBar.isIndeterminate = progress.total <= 0
+                    if (progress.total > 0) progressBar.progress = progress.percent
+                    status.text = if (progress.total > 0) {
+                        getString(
+                            R.string.update_download_progress,
+                            progress.percent,
+                            ByteFormat.bytes(progress.done),
+                            ByteFormat.bytes(progress.total),
+                            ByteFormat.speed(progress.speed),
+                        )
+                    } else {
+                        getString(
+                            R.string.update_download_progress_unknown,
+                            ByteFormat.bytes(progress.done),
+                            ByteFormat.speed(progress.speed),
+                        )
+                    }
+                }
+            },
+            onResult = { result ->
+                updateDownloadInFlight = false
+                updateProgressDialog?.dismiss()
+                updateProgressDialog = null
+                if (isFinishing || isDestroyed) return@download
+                when (result) {
+                    is UpdateDownloadResult.Success -> installDownloadedUpdate(result.file)
+                    is UpdateDownloadResult.Failed -> showUpdateDownloadError(info, result.message)
+                    UpdateDownloadResult.Cancelled -> toastMessage(getString(R.string.update_download_cancelled))
+                }
+            },
+        )
+    }
+
+    private fun showUpdateDownloadError(info: UpdateInfo, message: String) {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.update_download_failed_title)
+            .setMessage(getString(R.string.update_download_failed, message))
+            .setPositiveButton(R.string.update_retry) { _, _ -> beginUpdateDownload(info) }
+            .setNegativeButton(R.string.update_cancel, null)
+            .show()
+    }
+
+    private fun installDownloadedUpdate(file: File) {
+        if (!file.isFile) {
+            toast(R.string.update_install_failed)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            pendingInstallFile = file
+            toast(R.string.update_install_permission)
+            try {
+                startActivityForResult(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName"),
+                    ),
+                    REQ_INSTALL_PERMISSION,
+                )
+            } catch (_: Exception) {
+                toast(R.string.update_install_permission_failed)
+            }
+            return
+        }
+        launchPackageInstaller(file)
+    }
+
+    private fun launchPackageInstaller(file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (error: Exception) {
+            Log.w(TAG, "launch package installer failed", error)
+            toast(R.string.update_install_failed)
+        }
     }
 
     private fun openUpdatePage(url: String) {
@@ -1686,7 +1846,8 @@ class MainActivity : Activity() {
         private const val REQ_STORAGE = 2001
         private const val REQ_CAMERA = 2002
         private const val REQ_NOTIFICATIONS = 2003
-        private const val FALLBACK_VERSION = "3.0.0"
+        private const val REQ_INSTALL_PERMISSION = 2004
+        private const val FALLBACK_VERSION = "3.1.1"
         private const val MAX_UPDATE_NOTES = 1_000
         private const val TRANSFER_NOTIFY_INTERVAL_MS = 400L
         private const val TRANSFER_CANCEL_TIMEOUT_MS = 5_000L

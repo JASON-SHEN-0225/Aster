@@ -1,8 +1,8 @@
 ; ============================================================================
-;  Aster · 星流 3.0.1 —— Windows 安装包（Inno Setup 6）
+;  Aster · 星流 3.1.1 —— Windows 安装包（Inno Setup 6）
 ;
 ;  构建：ISCC.exe installer\Aster.iss
-;  产物：installer\dist\Aster-Setup-3.0.1.exe
+;  产物：installer\dist\Aster-Setup-3.1.1.exe
 ;
 ;  设计要点：
 ;   * 固定 AppId，覆盖升级并保留 %APPDATA%\Aster 与 Downloads\Aster
@@ -13,7 +13,7 @@
 
 #define MyAppName "Aster · 星流"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.0.1"
+  #define MyAppVersion "3.1.1"
 #endif
 #define MyAppPublisher "Aster"
 #define MyAppURL "https://github.com/JASON-SHEN-0225/Aster"
@@ -101,6 +101,8 @@ Name: "{userdesktop}\Aster";    Filename: "{app}\{#MyAppExeName}"; WorkingDir: "
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "立即启动 Aster"; Flags: nowait postinstall skipifsilent
+; 应用内更新：静默安装完成后以原用户身份重新启动，避免留下管理员权限的 GUI。
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: IsAutoUpdate
 
 [Code]
 const
@@ -152,6 +154,11 @@ begin
       Result := True;
       Exit;
     end;
+end;
+
+function IsAutoUpdate(): Boolean;
+begin
+  Result := HasCommandLineParam('/ASTERUPDATE');
 end;
 
 { --------------------------------------------------------------------------

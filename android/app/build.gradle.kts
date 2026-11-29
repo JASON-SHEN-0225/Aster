@@ -20,8 +20,8 @@ android {
         applicationId = "com.aster.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 30001
-        versionName = "3.0.1"
+        versionCode = 30101
+        versionName = "3.1.1"
     }
 
     signingConfigs {

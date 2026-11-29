@@ -1,10 +1,10 @@
-﻿# Android APK（Aster 3.0.1）
+# Android APK（Aster 3.1.1）
 
-> **3.0.1 变更摘要**：APK 启动不再自动扫码，固定停在连接主界面；新增系统分享/微信“用其他应用打开”接入、APK 设备命名、连接页动态星标、后台上传前台服务与通知栏进度/速度/取消、启动自动检查更新。下文部分 2.0 行为描述如与本节冲突，以本节和当前源码为准。
+> **3.1.1 变更摘要**：APK 启动不再自动扫码，固定停在连接主界面；新增系统分享/微信“用其他应用打开”接入、APK 设备命名、连接页动态星标、后台上传前台服务与通知栏进度/速度/取消、启动自动检查更新；3.1.1 起支持 APK 本地下载更新、SHA-256 校验和系统安装器安装。下文部分 2.0 行为描述如与本节冲突，以本节和当前源码为准。
 
 ## 现在有 APK 了
 
-Aster 3.0.1 的 Android 端是一个**原生 Kotlin + WebView 壳**，不是 TWA，也不是 Capacitor 内嵌网页工程。APK 本身不实现传输协议，也不带本地后端；它负责连接电脑、扫码、加载电脑托管的手机网页，以及补齐 WebView 不擅长的原生能力（文件选择、分享暂存、下载到系统 Downloads、自签名 HTTPS 证书确认、后台上传保活、检查更新、返回键、系统浏览器跳转）。
+Aster 3.1.1 的 Android 端是一个**原生 Kotlin + WebView 壳**，不是 TWA，也不是 Capacitor 内嵌网页工程。APK 本身不实现传输协议，也不带本地后端；它负责连接电脑、扫码、加载电脑托管的手机网页，以及补齐 WebView 不擅长的原生能力（文件选择、分享暂存、下载到系统 Downloads、自签名 HTTPS 证书确认、后台上传保活、检查更新、返回键、系统浏览器跳转）。
 
 电脑端协议、GUI、网页都没有改；`aster/webui/` 仍然由电脑托管。APK 与网页同源访问，**不需要新增 CORS**。
 
@@ -12,7 +12,7 @@ Aster 3.0.1 的 Android 端是一个**原生 Kotlin + WebView 壳**，不是 TWA
 |---|---|
 | 包名 | `com.aster.app` |
 | 应用名 | Aster 星流 |
-| versionName / versionCode | `3.0.1` / `30001` |
+| versionName / versionCode | `3.1.1` / `30101` |
 | minSdk / targetSdk / compileSdk | 26 / 35 / 35 |
 | 架构 | 原生 Kotlin + Android WebView |
 | 扫码 | ZXing embedded（`com.journeyapps:zxing-android-embedded:4.3.0`） |
@@ -24,12 +24,10 @@ Aster 3.0.1 的 Android 端是一个**原生 Kotlin + WebView 壳**，不是 TWA
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|
-| [`android/dist/Aster-3.0.1-debug.apk`](../android/dist/Aster-3.0.1-debug.apk) | 3,135,357 B（2.99 MiB） | `8147E10B814D2FAEF041E07F016A74DA5F11D652D90485C89F321DD8BFC30F0E` |
-| [`android/dist/Aster-3.0.1-release.apk`](../android/dist/Aster-3.0.1-release.apk) | 2,521,912 B（2.40 MiB） | `22A4EA0F36B0951BAABF60DCCB1515209F25761C6BFB54027791899F2E6C6BB6` |
+| [`android/dist/Aster-3.1.1-release.apk`](../android/dist/Aster-3.1.1-release.apk) | 2,534,080 B（2.42 MiB） | `11B76CFC367F33AADB56C6E2B97082D12D5327CE59F2668A46C5CD3FCF410A3B` |
 
-- debug 使用 Android Debug 证书；release 使用项目 keystore。两者包名相同但签名不同，**不能直接互装**，切换前要卸载。
-- release 与 2.0 正式版使用同一证书，可直接覆盖安装。
-- release 没有启用 R8 混淆（`isMinifyEnabled = false`），目的是降低运行时风险；APK 仍然只有 2.40 MiB。已在 Xiaomi 17 Pro Max / Android 17 上做过真机回归。
+- 交付的 release 使用项目 keystore，与 2.0 正式版同一证书，可直接覆盖安装。
+- release 没有启用 R8 混淆（`isMinifyEnabled = false`），目的是降低运行时风险；APK 仍然只有 2.42 MiB。已在 Xiaomi 17 Pro Max / Android 17 上做过真机回归。
 - keystore 与密码文件都在 `.gitignore` 里，不会提交。
 
 构建日志、清单、签名、lint 和测试输出：
@@ -275,9 +273,9 @@ app/build/outputs/apk/release/app-release.apk
 ```powershell
 New-Item -ItemType Directory -Force dist | Out-Null
 Copy-Item app\build\outputs\apk\debug\app-debug.apk `
-    dist\Aster-3.0.1-debug.apk -Force
+    dist\Aster-3.1.1-debug.apk -Force
 Copy-Item app\build\outputs\apk\release\app-release.apk `
-    dist\Aster-3.0.1-release.apk -Force
+    dist\Aster-3.1.1-release.apk -Force
 ```
 
 ### 签名
@@ -316,18 +314,18 @@ C8:14:01:C6:67:9E:84:00:34:4C:2F:4D:A2:36:F1:E0:EC:AD:B2:26:E9:E5:9C:1D:95:A9:12
 ```powershell
 # 在 android/ 目录执行
 & "$env:ANDROID_HOME\platform-tools\adb.exe" install -r `
-  dist\Aster-3.0.1-release.apk
+  dist\Aster-3.1.1-release.apk
 ```
 
 或：
 
 ```powershell
-adb install -r dist\Aster-3.0.1-debug.apk
+adb install -r dist\Aster-3.1.1-debug.apk
 ```
 
 ### 手机端
 
-1. 把 `Aster-3.0.1-release.apk` 拷到手机（USB / 网盘 / 微信文件传输均可）。
+1. 把 `Aster-3.1.1-release.apk` 拷到手机（USB / 网盘 / 微信文件传输均可）。
 2. 在文件管理器里点开，允许「安装未知应用」。
 3. 首次打开会请求相机权限并直接进入扫码页；扫电脑上的二维码即可连接。电脑和手机必须在同一 Wi-Fi。
 4. 取消扫码会停在连接页，可手动输入电脑 IP、点「连接」，再在网页里输入 6 位配对码。
@@ -417,7 +415,7 @@ adb uninstall com.aster.app
 - `aapt dump badging`：
 
 ```text
-package: name='com.aster.app' versionCode='30001' versionName='3.0.1' compileSdkVersion='35'
+package: name='com.aster.app' versionCode='30101' versionName='3.1.1' compileSdkVersion='35'
 sdkVersion:'26'
 targetSdkVersion:'35'
 application: label='Aster 星流'
@@ -446,7 +444,7 @@ launchable-activity: name='com.aster.app.MainActivity'
 
 已完成：
 
-- 从 2.0.0 直接 `adb install -r` 覆盖升级到 3.0.1，签名一致，配置保留；
+- 3.0.x / 3.1.x 使用同一签名，可 `adb install -r` 覆盖安装并保留配置；3.1.1 的本地更新安装流程尚未做真机回归。
 - 启动停在连接主界面，不自动扫码；连接页自绘星轨动画连续运行；
 - 手动连接电脑手机网页，页面显示设备名 **Xiaomi 17 Pro Max**，配对/SSE 正常；
 - 系统分享文本：通过 `ACTION_SEND` 进入 Aster，自动填入文本发送框；

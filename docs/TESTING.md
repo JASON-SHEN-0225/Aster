@@ -1,4 +1,4 @@
-# 测试记录（Aster 3.0）
+# 测试记录（Aster 3.1）
 
 测试环境：Windows 11 专业版 10.0.26300、Python 3.10.6、Node 24、PySide6 6.12、Microsoft Edge（无头 CDP 驱动，390×844 手机视口）、JDK 17、Android SDK 35。
 
