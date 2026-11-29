@@ -8,7 +8,7 @@
 
 param(
     [string]$Adb = "D:\Android\sdk\platform-tools\adb.exe",
-    [string]$Apk = "D:\\.dsh_localsend\\android\\dist\\Aster-3.0.0-release.apk",
+    [string]$Apk = "D:\\.dsh_localsend\\android\\dist\\Aster-3.0.1-release.apk",
     [string]$OutDir = "D:\\.dsh_localsend\\build\\apk-shots",
     [int]$WaitSeconds = 0,
     [string]$ShareFile = ""

@@ -35,6 +35,7 @@
     "我的手机",
     "我的 iPhone",
     "我的 iPad",
+    "网页端设备",
   ]);
 
   const store = {
@@ -347,7 +348,13 @@
       if (saved && !isLegacyDefaultPhoneName(saved)) return saved;
       return "Aster 手机";
     }
-    return "网页端设备";
+    const saved = cleanName(store.get(STORAGE.phoneName));
+    if (saved && !isLegacyDefaultPhoneName(saved)) return saved;
+    const generated = `网页端设备#${Math.floor(Math.random() * 10000)
+      .toString()
+      .padStart(4, "0")}`;
+    store.set(STORAGE.phoneName, generated);
+    return generated;
   }
 
   function normalizeCode(value) {

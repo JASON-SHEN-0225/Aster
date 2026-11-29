@@ -17,9 +17,9 @@ Aster 是一个自研局域网文件互传工具，当前只保留两个端：
 
 | 文件 | 说明 |
 |---|---|
-| `Aster-Setup-3.0.0.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
+| `Aster-Setup-3.0.1.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
 | `Aster.exe` | 免安装桌面端 |
-| `Aster-3.0.0-release.apk` | Android APK |
+| `Aster-3.0.1-release.apk` | Android APK |
 | `SHA256SUMS.txt` | 下载校验值 |
 
 从源码运行或自行打包见 [开发与构建](#开发与构建)。
@@ -84,7 +84,7 @@ Aster/
 
 ### 安装
 
-从 [Releases](https://github.com/JASON-SHEN-0225/Aster/releases/latest) 下载 `Aster-Setup-3.0.0.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
+从 [Releases](https://github.com/JASON-SHEN-0225/Aster/releases/latest) 下载 `Aster-Setup-3.0.1.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
 
 - 安装到 `C:\Program Files\Aster`
 - 添加 Windows 防火墙规则：TCP 47820/47821、UDP 47820

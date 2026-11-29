@@ -1600,7 +1600,9 @@ class AsterNode:
         ):
             raise ApiError(403, "配对码错误")
         client = "apk" if str(client or "").lower() == "apk" else "web"
-        fallback = "手机" if client == "apk" else "网页端设备"
+        fallback = (
+            "手机" if client == "apk" else f"网页端设备#{secrets.randbelow(10000):04d}"
+        )
         token = secrets.token_urlsafe(32)
         ws = WebSession(
             id=uuid.uuid4().hex,

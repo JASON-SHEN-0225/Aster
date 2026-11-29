@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import os
 import sys
 from pathlib import Path
 
@@ -42,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run_gui(argv: list[str] | None = None) -> int:
+    # PyInstaller 的 --windowed 版本没有标准输出；argparse 的 --version
+    # 以及部分库会直接写 sys.stdout，必须给它们一个安全的落点。
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
     args = build_parser().parse_args(argv)
 
     if args.enqueue:

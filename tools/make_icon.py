@@ -97,7 +97,26 @@ def make_icon(size: int = 1024, maskable: bool = False) -> Image.Image:
             (cx + s * dx - s * r, cy + s * dy - s * r, cx + s * dx + s * r, cy + s * dy + s * r),
             fill=(255, 255, 255, 180),
         )
-    return bg.resize((size, size), Image.LANCZOS).convert("RGB")
+    # 保留 RGBA：圆角外的透明像素不能转成 RGB，否则 Windows / Android
+    # 会把透明区域渲染成黑底。
+    return bg.resize((size, size), Image.LANCZOS)
+
+
+def make_round_icon(size: int = 192) -> Image.Image:
+    icon = make_icon(size)
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+    icon.putalpha(mask)
+    return icon
+
+
+def write_android_legacy_icons() -> None:
+    res = ROOT / "android" / "app" / "src" / "main" / "res"
+    theme = Image.open(OUT / "aster.png").convert("RGBA")
+    legacy = theme.resize((192, 192), Image.LANCZOS)
+    legacy.save(res / "mipmap-xxxhdpi" / "ic_launcher.png", optimize=True)
+    round_icon = make_round_icon(192)
+    round_icon.save(res / "mipmap-xxxhdpi" / "ic_launcher_round.png", optimize=True)
 
 
 if __name__ == "__main__":
@@ -110,4 +129,5 @@ if __name__ == "__main__":
         OUT / "aster.ico",
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
+    write_android_legacy_icons()
     print("icons written to", OUT)
