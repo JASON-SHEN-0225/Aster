@@ -11,45 +11,65 @@ _ASSET_DIR = Path(
 _CHEVRON = (_ASSET_DIR / "chevron-down.svg").as_posix()
 
 LIGHT = {
-    "bg": "#F4F7FB",
-    "bg_alt": "#EDF2F9",
+    "bg": "#F3F4F6",
+    "bg_alt": "#E7EAEF",
+    "air_ice": "#E4ECF4",
+    "air_mint": "#E3F0EA",
+    "air_silver": "#F1EEEA",
     "card": "#FFFFFF",
-    "card_alt": "#F8FAFD",
-    "text": "#172033",
-    "text2": "#4C5B70",
-    "text3": "#7B8798",
-    "border": "#E2E8F2",
-    "border_strong": "#CBD6E5",
-    "accent": "#2E7CF6",
-    "accent_hover": "#1D6AE5",
-    "accent_soft": "#E8F1FF",
-    "mint": "#13B99F",
-    "mint_soft": "#E3F8F3",
-    "danger": "#E04460",
-    "danger_soft": "#FDECEF",
-    "success": "#0D9F6E",
-    "shadow": "rgba(51, 65, 85, 0.16)",
+    "card_alt": "#F6F7F9",
+    "glass": "rgba(255, 255, 255, 0.76)",
+    "glass_border": "rgba(255, 255, 255, 0.78)",
+    "hero_a": "rgba(255, 255, 255, 0.94)",
+    "hero_b": "rgba(255, 255, 255, 0.86)",
+    "hero_border": "rgba(255, 255, 255, 0.82)",
+    "drop_bg": "rgba(255, 255, 255, 0.38)",
+    "text": "#111114",
+    "text2": "#5F6067",
+    "text3": "#97979E",
+    "border": "rgba(17, 17, 20, 0.07)",
+    "border_strong": "rgba(17, 17, 20, 0.16)",
+    "accent": "#111114",
+    "accent_hover": "#2A2A2F",
+    "accent_soft": "#EEF0F3",
+    "on_accent": "#FFFFFF",
+    "mint": "#1A9E6F",
+    "mint_soft": "#E3F0EA",
+    "danger": "#D9480F",
+    "danger_soft": "#FCEFE8",
+    "success": "#1A9E6F",
+    "shadow": "rgba(17, 17, 20, 0.12)",
 }
 
 DARK = {
-    "bg": "#0F1522",
-    "bg_alt": "#141C2B",
-    "card": "#172030",
-    "card_alt": "#1B2536",
-    "text": "#E9EFF9",
-    "text2": "#A8B6CA",
-    "text3": "#74839A",
-    "border": "#243248",
-    "border_strong": "#33445D",
-    "accent": "#4C9AFF",
-    "accent_hover": "#6AAEFF",
-    "accent_soft": "#182C47",
-    "mint": "#38D6B8",
-    "mint_soft": "#14352F",
-    "danger": "#FF7A90",
-    "danger_soft": "#3A1D27",
-    "success": "#34D399",
-    "shadow": "rgba(0, 0, 0, 0.45)",
+    "bg": "#0D0D10",
+    "bg_alt": "#16161A",
+    "air_ice": "#141B22",
+    "air_mint": "#13201C",
+    "air_silver": "#1A1816",
+    "card": "#1A1A1E",
+    "card_alt": "#202024",
+    "glass": "rgba(26, 26, 30, 0.84)",
+    "glass_border": "rgba(255, 255, 255, 0.08)",
+    "hero_a": "rgba(26, 26, 30, 0.96)",
+    "hero_b": "rgba(32, 32, 36, 0.88)",
+    "hero_border": "rgba(255, 255, 255, 0.08)",
+    "drop_bg": "rgba(255, 255, 255, 0.025)",
+    "text": "#F3F4F6",
+    "text2": "#A8A8B0",
+    "text3": "#717178",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "border_strong": "rgba(255, 255, 255, 0.16)",
+    "accent": "#F3F4F6",
+    "accent_hover": "#FFFFFF",
+    "accent_soft": "#25252A",
+    "on_accent": "#111114",
+    "mint": "#58C79E",
+    "mint_soft": "#17352A",
+    "danger": "#FF8A65",
+    "danger_soft": "#3A1D16",
+    "success": "#58C79E",
+    "shadow": "rgba(0, 0, 0, 0.55)",
 }
 
 
@@ -64,12 +84,12 @@ def build_qss(theme: str) -> str:
         font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
     }}
     QMainWindow, QWidget#Root {{
-        background: {p['bg']};
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+            stop:0 {p['bg']}, stop:0.46 {p['air_ice']}, stop:0.78 {p['bg']}, stop:1 {p['air_mint']});
         color: {p['text']};
     }}
     QWidget#Content {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-            stop:0 {p['bg']}, stop:0.58 {p['bg']}, stop:1 {p['bg_alt']});
+        background: transparent;
     }}
     QWidget {{
         color: {p['text']};
@@ -84,9 +104,9 @@ def build_qss(theme: str) -> str:
         background: transparent;
     }}
     QFrame#Sidebar {{
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-            stop:0 {p['card']}, stop:1 {p['card_alt']});
-        border-right: 1px solid {p['border']};
+        background: {p['glass']};
+        border: 1px solid {p['glass_border']};
+        border-radius: 26px;
     }}
     QFrame#TopBar {{
         background: transparent;
@@ -140,9 +160,9 @@ def build_qss(theme: str) -> str:
     }}
     QFrame#HeroCard {{
         background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-            stop:0 {p['card']}, stop:0.62 {p['card']}, stop:1 {p['accent_soft']});
-        border: 1px solid {p['border']};
-        border-radius: 18px;
+            stop:0 {p['hero_a']}, stop:0.62 {p['hero_b']}, stop:1 {p['air_ice']});
+        border: 1px solid {p['hero_border']};
+        border-radius: 26px;
     }}
     QLabel#HeroLead {{
         font-size: 13px;
@@ -168,21 +188,18 @@ def build_qss(theme: str) -> str:
         outline: none;
     }}
     QPushButton#Primary {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-            stop:0 {p['accent']}, stop:1 {p['mint']});
-        color: #FFFFFF;
-        padding: 11px 20px;
+        background: {p['accent']};
+        color: {p['on_accent']};
+        padding: 12px 20px;
         font-weight: 650;
         border: 1px solid transparent;
-        border-radius: 11px;
+        border-radius: 16px;
     }}
     QPushButton#Primary:hover {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-            stop:0 {p['accent_hover']}, stop:1 {p['mint']});
+        background: {p['accent_hover']};
     }}
     QPushButton#Primary:pressed {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-            stop:0 {p['accent_hover']}, stop:1 {p['mint']});
+        background: {p['accent_hover']};
     }}
     QPushButton#Primary:disabled {{
         background: {p['border_strong']};
@@ -197,7 +214,7 @@ def build_qss(theme: str) -> str:
     QPushButton#Ghost:hover, QPushButton#Ghost:focus {{
         border-color: {p['accent']};
         background: {p['accent_soft']};
-        color: {p['accent']};
+        color: {p['text']};
     }}
     QPushButton#Ghost:pressed {{
         background: {p['border']};
@@ -205,8 +222,8 @@ def build_qss(theme: str) -> str:
     }}
     QPushButton#Soft {{
         background: {p['accent_soft']};
-        border: 1px solid transparent;
-        color: {p['accent']};
+        border: 1px solid {p['border']};
+        color: {p['text']};
         font-weight: 650;
     }}
     QPushButton#Soft:hover, QPushButton#Soft:focus {{
@@ -269,11 +286,12 @@ def build_qss(theme: str) -> str:
     QFrame#Card, QFrame#DeviceCard, QFrame#TransferCard, QFrame#DropZone, QFrame#SettingCard {{
         background: {p['card']};
         border: 1px solid {p['border']};
-        border-radius: 16px;
+        border-radius: 24px;
     }}
     QFrame#DropZone {{
         border: 1.5px dashed {p['border_strong']};
-        background: {p['card_alt']};
+        background: {p['drop_bg']};
+        border-radius: 24px;
     }}
     QFrame#DropZone[dragging="true"] {{
         border-color: {p['accent']};
@@ -281,7 +299,7 @@ def build_qss(theme: str) -> str:
     }}
     QFrame#DeviceCard[selected="true"] {{
         border: 1.5px solid {p['accent']};
-        background: {p['accent_soft']};
+        background: {p['card']};
     }}
     QFrame#DeviceCard:hover {{
         border-color: {p['accent']};
@@ -427,8 +445,7 @@ def build_qss(theme: str) -> str:
     }}
     QProgressBar::chunk {{
         border-radius: 4px;
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-            stop:0 {p['accent']}, stop:1 {p['mint']});
+        background: {p['accent']};
     }}
     QScrollArea {{
         border: 0;

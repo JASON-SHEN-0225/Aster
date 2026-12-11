@@ -1,4 +1,4 @@
-"""生成 Aster 品牌图标（PNG 与 ICO）。"""
+"""Generate the Aster 4.0 air-ink brand icons (PNG + ICO + Android legacy)."""
 
 from __future__ import annotations
 
@@ -12,24 +12,6 @@ OUT = ROOT / "assets"
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def lerp(a: int, b: int, t: float) -> int:
-    return int(a + (b - a) * t)
-
-
-def gradient(size: int, left: tuple[int, int, int], right: tuple[int, int, int]) -> Image.Image:
-    img = Image.new("RGB", (size, size))
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            t = (x / size * 0.65 + y / size * 0.35)
-            px[x, y] = (
-                lerp(left[0], right[0], t),
-                lerp(left[1], right[1], t),
-                lerp(left[2], right[2], t),
-            )
-    return img
-
-
 def star_points(cx: float, cy: float, outer: float, inner: float, points: int = 4) -> list[tuple[float, float]]:
     result = []
     for i in range(points * 2):
@@ -40,65 +22,76 @@ def star_points(cx: float, cy: float, outer: float, inner: float, points: int = 
 
 
 def make_icon(size: int = 1024, maskable: bool = False) -> Image.Image:
+    """Air-glass tile with an ink star and one jade orbital dot."""
     scale = 4
     s = size * scale
-    bg = gradient(s, (18, 22, 48), (6, 10, 20)).convert("RGBA")
-    # 极光光晕
+
+    bg = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    top = (247, 248, 250)
+    mid = (228, 236, 244)
+    bottom = (227, 240, 234)
+    px = bg.load()
+    for y in range(s):
+        t = y / max(1, s - 1)
+        if t < 0.62:
+            k = t / 0.62
+            color = tuple(int(top[i] + (mid[i] - top[i]) * k) for i in range(3))
+        else:
+            k = (t - 0.62) / 0.38
+            color = tuple(int(mid[i] + (bottom[i] - mid[i]) * k) for i in range(3))
+        for x in range(s):
+            px[x, y] = (*color, 255)
+
     glow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse(
-        (int(-s * 0.15), int(-s * 0.25), int(s * 0.95), int(s * 0.85)),
-        fill=(108, 92, 231, 90),
-    )
-    gd.ellipse(
-        (int(s * 0.25), int(s * 0.35), int(s * 1.15), int(s * 1.05)),
-        fill=(0, 212, 255, 70),
-    )
-    glow = glow.filter(ImageFilter.GaussianBlur(int(s * 0.08)))
+    gd.ellipse((int(-s * 0.15), int(-s * 0.30), int(s * 1.0), int(s * 0.72)), fill=(255, 255, 255, 120))
+    gd.ellipse((int(s * 0.42), int(s * 0.45), int(s * 1.18), int(s * 1.08)), fill=(227, 240, 234, 90))
+    glow = glow.filter(ImageFilter.GaussianBlur(int(s * 0.10)))
     bg.alpha_composite(glow)
 
-    # 圆角遮罩
-    radius = int(s * 0.22)
+    radius = int(s * (0.30 if maskable else 0.24))
     mask = Image.new("L", (s, s), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, s - 1, s - 1), radius=radius, fill=255)
     bg.putalpha(mask)
 
     draw = ImageDraw.Draw(bg, "RGBA")
     cx = cy = s / 2
-    # 轨道
+    ink = (17, 17, 20, 255)
+    ink_soft = (17, 17, 20, 92)
+    jade = (26, 158, 111, 255)
+
     orbit = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     od = ImageDraw.Draw(orbit)
     od.ellipse(
-        (int(cx - s * 0.37), int(cy - s * 0.16), int(cx + s * 0.37), int(cy + s * 0.16)),
-        outline=(255, 255, 255, 120),
-        width=max(2, int(s * 0.008)),
+        (int(cx - s * 0.36), int(cy - s * 0.15), int(cx + s * 0.36), int(cy + s * 0.15)),
+        outline=ink_soft,
+        width=max(2, int(s * 0.007)),
     )
-    orbit = orbit.rotate(-28, resample=Image.BICUBIC, center=(cx, cy))
+    orbit = orbit.rotate(-26, resample=Image.BICUBIC, center=(cx, cy))
     bg.alpha_composite(orbit)
 
-    # 四角星
-    outer = s * (0.30 if maskable else 0.34)
-    inner = outer * 0.27
-    pts = star_points(cx, cy, outer, inner)
-    # 发光
-    glow_star = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(glow_star)
-    sd.polygon(pts, fill=(255, 255, 255, 220))
-    glow_star = glow_star.filter(ImageFilter.GaussianBlur(int(s * 0.035)))
-    bg.alpha_composite(glow_star)
+    orbit2 = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    od2 = ImageDraw.Draw(orbit2)
+    od2.ellipse(
+        (int(cx - s * 0.24), int(cy - s * 0.09), int(cx + s * 0.24), int(cy + s * 0.09)),
+        outline=(17, 17, 20, 52),
+        width=max(1, int(s * 0.005)),
+    )
+    orbit2 = orbit2.rotate(48, resample=Image.BICUBIC, center=(cx, cy))
+    bg.alpha_composite(orbit2)
+
+    outer = s * (0.27 if maskable else 0.31)
+    inner = outer * 0.25
     draw = ImageDraw.Draw(bg, "RGBA")
-    draw.polygon(pts, fill=(255, 255, 255, 255))
-    # 中心微小星芒
-    spark = star_points(cx, cy, outer * 0.14, outer * 0.04)
-    draw.polygon(spark, fill=(0, 212, 255, 255))
-    # 点缀
-    for dx, dy, r in ((0.33, 0.72, 0.008), (0.72, 0.31, 0.006), (0.68, 0.7, 0.004)):
-        draw.ellipse(
-            (cx + s * dx - s * r, cy + s * dy - s * r, cx + s * dx + s * r, cy + s * dy + s * r),
-            fill=(255, 255, 255, 180),
-        )
-    # 保留 RGBA：圆角外的透明像素不能转成 RGB，否则 Windows / Android
-    # 会把透明区域渲染成黑底。
+    draw.polygon(star_points(cx, cy, outer, inner), fill=ink)
+
+    dot = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(dot)
+    dx, dy = cx + s * 0.225, cy - s * 0.085
+    r = s * 0.028
+    dd.ellipse((dx - r, dy - r, dx + r, dy + r), fill=jade)
+    bg.alpha_composite(dot)
+
     return bg.resize((size, size), Image.LANCZOS)
 
 

@@ -2,7 +2,7 @@
    API / SSE / 下载请求永远走网络，绝不缓存。 */
 "use strict";
 
-const CACHE_NAME = "aster-shell-v5-3.1.1";
+const CACHE_NAME = "aster-shell-v6-4.0.0";
 const BASE = new URL("./", self.location.href);
 const SHELL_PATHS = [
   "./",

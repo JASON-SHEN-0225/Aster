@@ -1,0 +1,116 @@
+package com.aster.app.nativeui
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aster.app.nativeui.NativeTab
+
+@Composable
+fun MainScaffold(
+    repo: NativeRepo,
+    state: NativeUiState,
+    tasks: List<TransferTask>,
+    tab: NativeTab,
+    onTab: (NativeTab) -> Unit,
+    themeMode: String,
+    onThemeChange: (String) -> Unit,
+    onGoSend: () -> Unit,
+    shareTick: Int,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+    ) {
+        if (state.phase != ConnectionPhase.CONNECTED) {
+            ConnectionStrip(state = state, onRetry = { repo.retryConnection() })
+        }
+        Box(Modifier.weight(1f)) {
+            Crossfade(targetState = tab, label = "tab") { current ->
+                when (current) {
+                    NativeTab.Send -> SendScreen(
+                        repo = repo,
+                        state = state,
+                        tasks = tasks,
+                        shareTick = shareTick,
+                    )
+                    NativeTab.Receive -> ReceiveScreen(repo = repo, state = state, tasks = tasks)
+                    NativeTab.History -> HistoryScreen(state = state)
+                    NativeTab.Settings -> SettingsScreen(
+                        repo = repo,
+                        state = state,
+                        themeMode = themeMode,
+                        onThemeChange = onThemeChange,
+                        onGoSend = onGoSend,
+                    )
+                }
+            }
+        }
+        FloatingBottomNav(
+            current = tab,
+            onSelect = onTab,
+            activeTransfers = tasks.count { it.isActive } +
+                (state.server?.transfers?.count { it.isActive } ?: 0),
+        )
+    }
+}
+
+@Composable
+private fun ConnectionStrip(state: NativeUiState, onRetry: () -> Unit) {
+    val colors = AsterTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .background(colors.cardStrong, shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusDot(active = state.phase == ConnectionPhase.CONNECTING, color = if (state.phase == ConnectionPhase.DEGRADED) colors.amber else colors.jade)
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                when (state.phase) {
+                    ConnectionPhase.CONNECTING -> "正在连接电脑…"
+                    ConnectionPhase.DEGRADED -> "连接不稳定"
+                    else -> "连接已断开"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textPrimary,
+            )
+            if (!state.error.isNullOrBlank()) {
+                Text(
+                    state.error,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                )
+            }
+        }
+        Text(
+            "重试",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.ink,
+            modifier = Modifier
+                .clickable(onClick = onRetry)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}

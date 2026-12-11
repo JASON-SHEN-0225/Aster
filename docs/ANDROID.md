@@ -1,10 +1,10 @@
-# Android APK（Aster 3.1.1）
+# Android APK（Aster 4.0.0）
 
-> **3.1.1 变更摘要**：APK 启动不再自动扫码，固定停在连接主界面；新增系统分享/微信“用其他应用打开”接入、APK 设备命名、连接页动态星标、后台上传前台服务与通知栏进度/速度/取消、启动自动检查更新；3.1.1 起支持 APK 本地下载更新、SHA-256 校验和系统安装器安装。下文部分 2.0 行为描述如与本节冲突，以本节和当前源码为准。
+> **4.0.0 变更摘要**：Android 端改为原生 Compose 应用，不再使用 WebView 壳；默认入口为 `com.aster.app.nativeui.NativeActivity`。连接/配对、发送文件/文件夹/文本、接收/取消、历史、设置、系统分享、前台服务通知和本地更新均为原生实现。下文 3.1.1 的 WebView 细节是历史记录，与 4.0 源码冲突时以 `nativeui/` 和 README 为准。
 
 ## 现在有 APK 了
 
-Aster 3.1.1 的 Android 端是一个**原生 Kotlin + WebView 壳**，不是 TWA，也不是 Capacitor 内嵌网页工程。APK 本身不实现传输协议，也不带本地后端；它负责连接电脑、扫码、加载电脑托管的手机网页，以及补齐 WebView 不擅长的原生能力（文件选择、分享暂存、下载到系统 Downloads、自签名 HTTPS 证书确认、后台上传保活、检查更新、返回键、系统浏览器跳转）。
+Aster 4.0.0 的 Android 端是一个**原生 Kotlin + Jetpack Compose** 应用，不再是 WebView 壳。APK 本身不实现传输协议，也不带本地后端；它负责连接电脑、扫码、加载电脑托管的手机网页，以及补齐 WebView 不擅长的原生能力（文件选择、分享暂存、下载到系统 Downloads、自签名 HTTPS 证书确认、后台上传保活、检查更新、返回键、系统浏览器跳转）。
 
 电脑端协议、GUI、网页都没有改；`aster/webui/` 仍然由电脑托管。APK 与网页同源访问，**不需要新增 CORS**。
 
@@ -12,9 +12,9 @@ Aster 3.1.1 的 Android 端是一个**原生 Kotlin + WebView 壳**，不是 TWA
 |---|---|
 | 包名 | `com.aster.app` |
 | 应用名 | Aster 星流 |
-| versionName / versionCode | `3.1.1` / `30101` |
+| versionName / versionCode | `4.0.0` / `40000` |
 | minSdk / targetSdk / compileSdk | 26 / 35 / 35 |
-| 架构 | 原生 Kotlin + Android WebView |
+| 架构 | 原生 Kotlin + Jetpack Compose |
 | 扫码 | ZXing embedded（`com.journeyapps:zxing-android-embedded:4.3.0`） |
 | release 签名 | `aster-release.jks`，与 2.0 相同证书，可直接覆盖安装 |
 | 构建验证 | `aapt dump badging`、`apksigner verify`、33 个 JVM 单元测试、Android lint、桌面端 14 项 e2e |
@@ -24,7 +24,7 @@ Aster 3.1.1 的 Android 端是一个**原生 Kotlin + WebView 壳**，不是 TWA
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|
-| [`android/dist/Aster-3.1.1-release.apk`](../android/dist/Aster-3.1.1-release.apk) | 2,534,080 B（2.42 MiB） | `11B76CFC367F33AADB56C6E2B97082D12D5327CE59F2668A46C5CD3FCF410A3B` |
+| [`android/app/build/outputs/apk/release/app-release.apk`](../android/app/build/outputs/apk/release/app-release.apk) | 11,749,521 B（11.2 MiB） | `0058E2249ABE46703C888C199B79A540FC260E020A4E13074918293731CA093E` |
 
 - 交付的 release 使用项目 keystore，与 2.0 正式版同一证书，可直接覆盖安装。
 - release 没有启用 R8 混淆（`isMinifyEnabled = false`），目的是降低运行时风险；APK 仍然只有 2.42 MiB。已在 Xiaomi 17 Pro Max / Android 17 上做过真机回归。

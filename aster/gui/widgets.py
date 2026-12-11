@@ -149,10 +149,8 @@ class ThemeSwitch(QFrame):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = QRectF(0.8, 0.8, self.width() - 1.6, self.height() - 1.6)
-        track = QColor(p["accent"] if self._dark else p["bg_alt"])
-        if self._dark:
-            track.setAlpha(215)
-        painter.setPen(QPen(QColor(p["border_strong"] if not self._dark else p["accent"]), 1))
+        track = QColor("#2A2A2F" if self._dark else p["bg_alt"])
+        painter.setPen(QPen(QColor(p["border_strong"]), 1))
         painter.setBrush(track)
         painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
 
@@ -220,18 +218,11 @@ class GradientTitle(QLabel):
         painter.setFont(self.font())
         rect = self.rect()
         text_width = max(1, self.fontMetrics().horizontalAdvance(self.text()))
-        grad = QLinearGradient(rect.left(), rect.center().y(), rect.left() + text_width, rect.center().y())
-        grad.setColorAt(0.0, QColor(p["accent"]))
-        grad.setColorAt(1.0, QColor(p["accent"]))
-        # 薄荷高光在文字上缓慢来回流动，形成持续的渐变呼吸感
-        highlight = 0.5 + 0.42 * math.sin(self._phase * math.tau)
-        grad.setColorAt(max(0.02, min(0.98, highlight)), QColor(p["mint"]))
-        grad.setColorAt(max(0.04, min(0.99, highlight + 0.1)), QColor(p["accent"]))
         fm = self.fontMetrics()
         baseline = rect.bottom() - fm.descent() - 1
         path = QPainterPath()
         path.addText(float(rect.left()), float(baseline), self.font(), self.text())
-        painter.fillPath(path, QBrush(grad))
+        painter.fillPath(path, QBrush(QColor(p["text"])))
         painter.end()
 
 
@@ -267,9 +258,9 @@ class HeroLogo(QWidget):
         cx, cy = self.width() / 2, self.height() / 2
         breathe = (math.sin(self._pulse) + 1) / 2
 
-        # 光晕
+        # 光晕：air 玻璃上的极轻投影，不再是蓝色霓虹。
         glow = QColor(accent)
-        glow.setAlpha(18 + int(18 * breathe))
+        glow.setAlpha(8 + int(8 * breathe))
         for radius, alpha in ((52, 10), (38, 14), (26, 18)):
             c = QColor(glow)
             c.setAlpha(alpha + int(10 * breathe))
@@ -288,7 +279,7 @@ class HeroLogo(QWidget):
         painter.drawEllipse(QPointF(0, 0), 54, 54)
         painter.restore()
 
-        pen = QPen(QColor(mint.red(), mint.green(), mint.blue(), 115), 1.05)
+        pen = QPen(QColor(accent.red(), accent.green(), accent.blue(), 58), 1.0)
         painter.setPen(pen)
         painter.save()
         painter.translate(cx, cy)
@@ -318,16 +309,13 @@ class HeroLogo(QWidget):
             else:
                 star.lineTo(x, y)
         star.closeSubpath()
-        gradient = QLinearGradient(cx - 24, cy - 24, cx + 24, cy + 24)
-        gradient.setColorAt(0.0, accent)
-        gradient.setColorAt(1.0, mint)
-        painter.setBrush(gradient)
+        painter.setBrush(accent)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.drawPath(star)
 
-        # 中心点缀
-        painter.setBrush(QColor("#FFFFFF"))
-        painter.drawEllipse(QPointF(cx, cy), 2.6, 2.6)
+        # 中心只留一个极小的玉色点，避免“发光科技蓝”。
+        painter.setBrush(mint)
+        painter.drawEllipse(QPointF(cx, cy), 2.2, 2.2)
 
 
 class Toast(QLabel):
