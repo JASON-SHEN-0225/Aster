@@ -47,7 +47,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 CloseApplications=yes
-CloseApplicationsFilter=*.exe,*.dll
+; 只允许安装器关闭 Aster 本体，绝不按 *.exe 全量匹配；
+; 自动更新时安装器自身也是 exe，宽泛过滤会把它一起结束。
+CloseApplicationsFilter=Aster.exe
 RestartApplications=no
 AllowNoIcons=no
 UsePreviousAppDir=yes
@@ -130,17 +132,11 @@ begin
   Result := ResultCode;
 end;
 
-function TaskkillImage(const ImageName: String): Boolean;
+procedure StopAsterForUninstall();
 begin
-  { /T 连子进程一起结束；进程不存在时 taskkill 返回非 0，忽略即可 }
-  RunAndWait(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM ' + ImageName);
-  Result := True;
-end;
-
-procedure KillAsterProcesses();
-begin
-  TaskkillImage('{#MyAppExeName}');
-  Sleep(700);
+  { 卸载时只结束 Aster 本体，不要带 /T：避免连带结束正在运行的安装器子进程 }
+  RunAndWait(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName}');
+  Sleep(500);
 end;
 
 function HasCommandLineParam(const ParamName: String): Boolean;
@@ -242,12 +238,7 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssInstall then
-  begin
-    { CloseApplications 之外再兜底一次：确保 Aster.exe 被关闭 }
-    KillAsterProcesses();
-  end
-  else if CurStep = ssPostInstall then
+  if CurStep = ssPostInstall then
   begin
     AddFirewallRules();
     if FirewallError <> '' then
@@ -265,7 +256,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    KillAsterProcesses();
+    StopAsterForUninstall();
     RemoveFirewallRules();
     if ShouldDeleteUserData() then
       DeleteUserData();
