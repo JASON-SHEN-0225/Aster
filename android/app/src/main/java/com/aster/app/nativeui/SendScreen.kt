@@ -6,11 +6,16 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,12 +51,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.aster.app.ByteFormat
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -73,6 +86,7 @@ fun SendScreen(
     var sending by remember { androidx.compose.runtime.mutableStateOf(false) }
     var folderLoading by remember { androidx.compose.runtime.mutableStateOf(false) }
     var message by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var flight by remember { androidx.compose.runtime.mutableStateOf<SuckFlight?>(null) }
 
     fun addAttachments(incoming: List<SendAttachment>) {
         val existing = attachments.map { it.key }.toSet()
@@ -135,6 +149,7 @@ fun SendScreen(
     LaunchedEffect(shareTick, state.paired) {
         if (!state.paired) return@LaunchedEffect
         val drafts = repo.claimSharedDrafts()
+        android.util.Log.d("AsterShare", "send claim files=${drafts.attachments.size} texts=${drafts.texts.size} tick=$shareTick")
         if (drafts.attachments.isNotEmpty() || drafts.texts.isNotEmpty()) {
             addAttachments(drafts.attachments)
             if (drafts.texts.isNotEmpty()) {
@@ -153,9 +168,16 @@ fun SendScreen(
     fun startSend() {
         if (sending) return
         if (attachments.isEmpty() && text.isBlank()) return
+        val selected = attachments.toList()
+        if (selected.isNotEmpty()) {
+            flight = SuckFlight(
+                label = if (selected.size == 1) selected[0].name else "把 ${selected.size} 个文件",
+                key = System.currentTimeMillis(),
+            )
+        }
         scope.launch {
             sending = true
-            val error = repo.queueUpload(attachments.toList(), text.trim())
+            val error = repo.queueUpload(selected, text.trim())
             if (error == null) {
                 attachments.clear()
                 text = ""
@@ -172,20 +194,23 @@ fun SendScreen(
     val finishedUploads = uploads.filterNot { it.isActive }
     val totalBytes = attachments.sumOf { it.size }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
     ) {
+        val orbTask = activeUploads.firstOrNull()
         ScreenHeader(
             eyebrow = "发送",
             title = "传到电脑",
             subtitle = if (state.phase == ConnectionPhase.CONNECTED) {
-                "已连接 · ${state.server?.device?.hostname ?: state.webName.ifBlank { "电脑" }}"
+                "已连接 · ${state.server?.device?.alias?.takeIf { it.isNotBlank() } ?: "电脑"}"
             } else {
                 "连接中，发送会在重新连接后继续"
             },
+            trailing = orbTask?.let { task -> { TransferOrb(task) } },
         )
         Spacer(Modifier.height(18.dp))
 
@@ -337,7 +362,7 @@ fun SendScreen(
             Spacer(Modifier.height(8.dp))
             val visible = (activeUploads + finishedUploads).take(6)
             visible.forEach { task ->
-                TaskCard(task = task, onCancel = { repo.cancelTask(task) })
+                TaskCard(task = task, onCancel = { repo.cancelTask(task) }, showProgress = false)
                 Spacer(Modifier.height(10.dp))
             }
             if (activeUploads.size > 1) {
@@ -353,6 +378,107 @@ fun SendScreen(
         }
 
         Spacer(Modifier.height(120.dp))
+    }
+        flight?.let { active -> SuckFlightOverlay(active) { flight = null } }
+    }
+}
+
+private data class SuckFlight(val label: String, val key: Long)
+
+@Composable
+private fun SuckFlightOverlay(flight: SuckFlight, onDone: () -> Unit) {
+    val colors = AsterTheme.colors
+    val progress = remember(flight.key) { Animatable(0f) }
+    LaunchedEffect(flight.key) {
+        progress.animateTo(1f, tween(680, easing = FastOutSlowInEasing))
+        onDone()
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().zIndex(8f)) {
+        val startX = maxWidth * 0.5f - 110.dp
+        val startY = maxHeight - 250.dp
+        val endX = maxWidth - 92.dp
+        val endY = 34.dp
+        val x = startX + (endX - startX) * progress.value
+        val y = startY + (endY - startY) * progress.value
+        Row(
+            Modifier
+                .offset(x = x, y = y)
+                .graphicsLayer {
+                    scaleX = 1f - progress.value * 0.74f
+                    scaleY = 1f - progress.value * 0.74f
+                    alpha = 1f - progress.value * 0.25f
+                }
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.cardStrong)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Rounded.InsertDriveFile,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp),
+                tint = colors.ink,
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                flight.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransferOrb(task: TransferTask) {
+    val colors = AsterTheme.colors
+    Box(
+        Modifier
+            .size(88.dp)
+            .clip(CircleShape)
+            .background(colors.cardStrong),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize().padding(7.dp)) {
+            drawArc(
+                color = colors.hairline,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round),
+            )
+            drawArc(
+                color = colors.ink,
+                startAngle = -90f,
+                sweepAngle = 360f * task.progress,
+                useCenter = false,
+                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "${task.percent}%",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                ),
+                color = colors.textPrimary,
+            )
+            if (task.speed > 0) {
+                Text(
+                    ByteFormat.speed(task.speed),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 7.5.sp,
+                        letterSpacing = (-0.2).sp,
+                    ),
+                    color = colors.textFaint,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
     }
 }
 

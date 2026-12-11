@@ -384,7 +384,7 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(18.dp))
         Text(
-            "Aster · 局域网直传\n不使用 Apple 商标或素材，仅借鉴空气感设计语言。",
+            "Aster · 局域网直传",
             modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textFaint,

@@ -2604,7 +2604,24 @@
     }
     const dot = row.querySelector(".history-dot");
     if (dot) dot.className = `history-dot ${meta.className}`;
+    const del = row.querySelector(".history-delete");
+    if (del) {
+      del.addEventListener("click", () => deleteHistoryEntry(entry));
+    }
     return row;
+  }
+
+  async function deleteHistoryEntry(entry) {
+    if (!entry || !entry.id) return;
+    const label = historyTitle(entry);
+    if (!window.confirm(`删除这条传输记录？\n${label}`)) return;
+    try {
+      await api("/api/v1/history/delete", { method: "POST", body: { id: entry.id } });
+      showToast("记录已删除", "success");
+      await refreshStateSilently();
+    } catch (error) {
+      showToast(error && error.message ? error.message : "删除失败", "error");
+    }
   }
 
   function renderHistory(force = false) {

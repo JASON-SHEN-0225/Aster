@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun TaskCard(task: TransferTask, onCancel: () -> Unit) {
+fun TaskCard(task: TransferTask, onCancel: () -> Unit, showProgress: Boolean = true) {
     val colors = AsterTheme.colors
     GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         Column {
@@ -100,7 +100,7 @@ fun TaskCard(task: TransferTask, onCancel: () -> Unit) {
                     Pill("完成", tone = PillTone.Positive)
                 }
             }
-            if (task.status == TaskStatus.RUNNING || task.status == TaskStatus.QUEUED) {
+            if (showProgress && (task.status == TaskStatus.RUNNING || task.status == TaskStatus.QUEUED)) {
                 Spacer(Modifier.height(12.dp))
                 ThinProgress(
                     progress = task.progress ?: 0f,
@@ -169,5 +169,5 @@ fun ServerTransferCard(item: NativeTransferItem, onCancel: () -> Unit) {
     }
 }
 
-private val TransferTask.percent: Int
+internal val TransferTask.percent: Int
     get() = if (totalBytes > 0) ((doneBytes * 100) / totalBytes).toInt().coerceIn(0, 100) else -1

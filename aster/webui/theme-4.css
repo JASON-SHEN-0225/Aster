@@ -464,3 +464,12 @@ textarea {
     width: calc(100% - 20px);
   }
 }
+
+.history-tail { display: flex; align-items: center; gap: 6px; }
+.history-delete {
+  width: 22px; height: 22px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--text-faint);
+  font: 600 16px/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+.history-delete:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }

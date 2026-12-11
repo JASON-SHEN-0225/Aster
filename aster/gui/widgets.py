@@ -532,6 +532,53 @@ class DeviceCard(QFrame):
         super().mousePressEvent(event)
 
 
+class ProgressOrb(QWidget):
+    """Circular progress matching the 4.0 native/WebUI orb."""
+
+    def __init__(self, theme: str, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self._theme = theme
+        self._pct = 0.0
+        self._status = "active"
+        self.setFixedSize(64, 64)
+
+    def set_progress(self, pct: float, status: str, theme: str) -> None:
+        self._pct = max(0.0, min(100.0, float(pct)))
+        self._status = status
+        self._theme = theme
+        self.update()
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        p = palette(self._theme)
+        if self._status == "completed":
+            colour = QColor(p["mint"])
+        elif self._status in ("failed", "rejected"):
+            colour = QColor(p["danger"])
+        else:
+            colour = QColor(p["accent"])
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        rect = QRectF(8.0, 8.0, 48.0, 48.0)
+        track = QColor(p["text3"])
+        track.setAlpha(55)
+        pen = QPen(track, 4.0)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.drawArc(rect, 0, 360 * 16)
+        pen.setColor(colour)
+        painter.setPen(pen)
+        span = int(-360 * 16 * self._pct / 100.0)
+        painter.drawArc(rect, 90 * 16, span)
+        font = QFont(self.font())
+        font.setPointSizeF(10.0 if self._pct >= 10 else 11.0)
+        font.setWeight(QFont.Weight.DemiBold)
+        painter.setFont(font)
+        painter.setPen(colour)
+        text = f"{self._pct:.0f}%"
+        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, text)
+        painter.end()
+
+
 class TransferCard(QFrame):
     cancelClicked = Signal(str)
 
@@ -540,7 +587,7 @@ class TransferCard(QFrame):
         self.setObjectName("TransferCard")
         self.transfer = transfer
         self.theme = theme
-        self.setMinimumHeight(86)
+        self.setMinimumHeight(92)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(15, 13, 15, 13)
         layout.setSpacing(7)
@@ -562,7 +609,9 @@ class TransferCard(QFrame):
         top.addLayout(heading, 1)
         self.status = QLabel()
         self.status.setObjectName("PillMuted")
-        top.addWidget(self.status)
+        self.status.hide()
+        self.orb = ProgressOrb(theme)
+        top.addWidget(self.orb)
         self.cancel = QPushButton("取消")
         self.cancel.setObjectName("Ghost")
         self.cancel.setFixedHeight(28)
@@ -570,12 +619,6 @@ class TransferCard(QFrame):
         self.cancel.clicked.connect(lambda: self.cancelClicked.emit(str(self.transfer.get("id") or "")))
         self.cancel.hide()
         layout.addLayout(top)
-
-        self.progress = QProgressBar()
-        self.progress.setTextVisible(False)
-        self.progress.setRange(0, 1000)
-        self.progress.setValue(0)
-        layout.addWidget(self.progress)
 
         foot = QHBoxLayout()
         foot.setContentsMargins(0, 0, 0, 0)
@@ -642,7 +685,7 @@ class TransferCard(QFrame):
             self.status.setStyleSheet(
                 f"background:{p['accent_soft']}; color:{p['accent']}; border-radius:11px; padding:2px 10px; font-size:14px; font-weight:650;"
             )
-        self.progress.setValue(int(max(0, min(1000, pct * 10))))
+        self.orb.set_progress(pct, status, theme)
         speed = float(transfer.get("speed") or 0)
         avg_speed = float(transfer.get("avg_speed") or speed)
         eta = transfer.get("eta")

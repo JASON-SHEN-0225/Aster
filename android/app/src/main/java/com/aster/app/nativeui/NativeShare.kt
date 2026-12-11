@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import android.util.Log
 import com.aster.app.SharedInbox
 import java.io.File
 
@@ -16,12 +17,12 @@ object NativeShare {
         val total: Int get() = files + texts
     }
 
-    fun ingest(context: Context, intent: Intent?): Ingested {
+    fun ingest(context: Context, intent: Intent?, inbox: SharedInbox = SharedInbox(context.applicationContext)): Ingested {
         if (intent == null) return Ingested(0, 0)
         val uris = collectUris(intent)
         val texts = collectTexts(intent)
+        Log.d("AsterShare", "action=${intent.action} type=${intent.type} uris=${uris.size} texts=${texts.size} text=${intent.getCharSequenceExtra(Intent.EXTRA_TEXT)} clip=${intent.clipData?.itemCount}")
         if (uris.isEmpty() && texts.isEmpty()) return Ingested(0, 0)
-        val inbox = SharedInbox(context.applicationContext)
         val files = inbox.ingestUris(uris, intent.type)
         val textCount = inbox.ingestTexts(texts)
         return Ingested(files, textCount)
@@ -52,7 +53,7 @@ object NativeShare {
 
     fun collectTexts(intent: Intent): List<String> {
         if (intent.action != Intent.ACTION_SEND) return emptyList()
-        if (collectUris(intent).isNotEmpty()) return emptyList()
+        // 微信等分享常常同时带一张缩略图 URI 和正文，不能因为有 URI 就丢掉正文。
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
         return if (text.isNotEmpty()) listOf(text) else emptyList()
     }

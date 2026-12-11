@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,11 @@ fun MainScaffold(
     onGoSend: () -> Unit,
     shareTick: Int,
 ) {
+    LaunchedEffect(state.server?.offers?.size, state.phase) {
+        if (state.phase == ConnectionPhase.CONNECTED && state.server?.offers?.isNotEmpty() == true && tab != NativeTab.Receive) {
+            onTab(NativeTab.Receive)
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -52,7 +58,11 @@ fun MainScaffold(
                         shareTick = shareTick,
                     )
                     NativeTab.Receive -> ReceiveScreen(repo = repo, state = state, tasks = tasks)
-                    NativeTab.History -> HistoryScreen(state = state)
+                    NativeTab.History -> HistoryScreen(
+                        state = state,
+                        onDelete = repo::deleteHistory,
+                        onClear = repo::clearHistory,
+                    )
                     NativeTab.Settings -> SettingsScreen(
                         repo = repo,
                         state = state,

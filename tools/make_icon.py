@@ -103,13 +103,73 @@ def make_round_icon(size: int = 192) -> Image.Image:
     return icon
 
 
-def write_android_legacy_icons() -> None:
+def make_foreground(size: int = 512) -> Image.Image:
+    """Transparent adaptive-icon foreground: ink star, orbit and jade dot."""
+    scale = 4
+    s = size * scale
+    fg = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    cx = cy = s / 2
+    ink = (17, 17, 20, 255)
+    ink_soft = (17, 17, 20, 105)
+    jade = (26, 158, 111, 255)
+
+    orbit = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    od = ImageDraw.Draw(orbit)
+    od.ellipse(
+        (int(cx - s * 0.33), int(cy - s * 0.135), int(cx + s * 0.33), int(cy + s * 0.135)),
+        outline=ink_soft,
+        width=max(2, int(s * 0.0065)),
+    )
+    orbit = orbit.rotate(-26, resample=Image.BICUBIC, center=(cx, cy))
+    fg.alpha_composite(orbit)
+
+    orbit2 = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    od2 = ImageDraw.Draw(orbit2)
+    od2.ellipse(
+        (int(cx - s * 0.22), int(cy - s * 0.08), int(cx + s * 0.22), int(cy + s * 0.08)),
+        outline=(17, 17, 20, 52),
+        width=max(1, int(s * 0.0045)),
+    )
+    orbit2 = orbit2.rotate(48, resample=Image.BICUBIC, center=(cx, cy))
+    fg.alpha_composite(orbit2)
+
+    outer = s * 0.245
+    inner = outer * 0.25
+    ImageDraw.Draw(fg, "RGBA").polygon(star_points(cx, cy, outer, inner), fill=ink)
+
+    dot = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(dot)
+    dx, dy = cx + s * 0.195, cy - s * 0.07
+    r = s * 0.024
+    dd.ellipse((dx - r, dy - r, dx + r, dy + r), fill=jade)
+    fg.alpha_composite(dot)
+    return fg.resize((size, size), Image.LANCZOS)
+
+
+def write_android_icons() -> None:
     res = ROOT / "android" / "app" / "src" / "main" / "res"
+    fg = make_foreground(512)
+    (res / "drawable-nodpi").mkdir(parents=True, exist_ok=True)
+    fg.save(res / "drawable-nodpi" / "aster_star_fg.png", optimize=True)
+    make_icon(512).save(res / "drawable-nodpi" / "aster_star.png", optimize=True)
+
     theme = Image.open(OUT / "aster.png").convert("RGBA")
-    legacy = theme.resize((192, 192), Image.LANCZOS)
-    legacy.save(res / "mipmap-xxxhdpi" / "ic_launcher.png", optimize=True)
-    round_icon = make_round_icon(192)
-    round_icon.save(res / "mipmap-xxxhdpi" / "ic_launcher_round.png", optimize=True)
+    for density, size in {
+        "mipmap-mdpi": 48,
+        "mipmap-hdpi": 72,
+        "mipmap-xhdpi": 96,
+        "mipmap-xxhdpi": 144,
+        "mipmap-xxxhdpi": 192,
+    }.items():
+        folder = res / density
+        folder.mkdir(parents=True, exist_ok=True)
+        theme.resize((size, size), Image.LANCZOS).save(folder / "ic_launcher.png", optimize=True)
+        round_icon = make_round_icon(size)
+        round_icon.save(folder / "ic_launcher_round.png", optimize=True)
+
+
+def write_android_legacy_icons() -> None:
+    write_android_icons()
 
 
 if __name__ == "__main__":

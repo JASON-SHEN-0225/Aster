@@ -82,6 +82,15 @@ class HistoryStore:
                     return copy.deepcopy(item)
             return None
 
+    def remove(self, entry_id: str) -> bool:
+        with self._lock:
+            before = len(self._items)
+            self._items = [item for item in self._items if item.get("id") != entry_id]
+            removed = len(self._items) != before
+            if removed:
+                self._flush()
+            return removed
+
     def list(self, limit: int = 30) -> list[dict[str, Any]]:
         with self._lock:
             return copy.deepcopy(self._items[-limit:][::-1])

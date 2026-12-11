@@ -282,6 +282,7 @@ fun GlassTextField(
     singleLine: Boolean = true,
     minHeight: Int = 56,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    textAlign: TextAlign = TextAlign.Start,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = AsterTheme.colors
@@ -289,9 +290,9 @@ fun GlassTextField(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
         singleLine = singleLine,
-        textStyle = textStyle.copy(color = colors.textPrimary),
+        textStyle = textStyle.copy(color = colors.textPrimary, textAlign = textAlign),
         cursorBrush = SolidColor(colors.jade),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
@@ -304,21 +305,31 @@ fun GlassTextField(
                     .background(colors.cardStrong)
                     .border(BorderStroke(1.dp, colors.hairline), shape)
                     .padding(horizontal = 16.dp, vertical = if (singleLine) 0.dp else 14.dp),
+                contentAlignment = if (singleLine) Alignment.Center else Alignment.TopStart,
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                 ) {
-                    Box(Modifier.weight(1f)) {
+                    Box(
+                        Modifier.weight(1f),
+                        contentAlignment = if (singleLine) Alignment.Center else Alignment.TopStart,
+                    ) {
                         if (value.isEmpty()) {
                             Text(
                                 placeholder,
-                                style = textStyle,
+                                modifier = Modifier.fillMaxWidth(),
+                                style = textStyle.copy(textAlign = textAlign),
                                 color = colors.textFaint,
                                 maxLines = if (singleLine) 1 else 4,
                             )
                         }
-                        Box(Modifier.padding(vertical = if (singleLine) 17.dp else 0.dp)) { inner() }
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = if (singleLine) 0.dp else 0.dp),
+                            contentAlignment = if (singleLine) Alignment.Center else Alignment.TopStart,
+                        ) { inner() }
                     }
                     if (trailing != null) {
                         Spacer(Modifier.width(8.dp))

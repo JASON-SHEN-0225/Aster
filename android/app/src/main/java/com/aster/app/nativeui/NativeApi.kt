@@ -382,6 +382,30 @@ class NativeApi(private val context: Context, private val prefs: Prefs) {
         executeJson(endpoint, "/api/v1/web/transfers/cancel-all", "POST", webToken, JSONObject(), readTimeout = 10_000)
     }
 
+    suspend fun deleteHistory(endpoint: Endpoint, webToken: String, entryId: String) =
+        withContext(Dispatchers.IO) {
+            executeJson(
+                endpoint,
+                "/api/v1/history/${enc(entryId)}",
+                "DELETE",
+                webToken,
+                JSONObject(),
+                readTimeout = 10_000,
+            )
+        }
+
+    suspend fun clearHistory(endpoint: Endpoint, webToken: String) =
+        withContext(Dispatchers.IO) {
+            executeJson(
+                endpoint,
+                "/api/v1/history",
+                "DELETE",
+                webToken,
+                JSONObject(),
+                readTimeout = 10_000,
+            )
+        }
+
     suspend fun rename(endpoint: Endpoint, webToken: String, name: String): String =
         withContext(Dispatchers.IO) {
             val body = JSONObject().apply { put("name", name) }

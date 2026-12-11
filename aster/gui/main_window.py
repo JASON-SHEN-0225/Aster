@@ -484,6 +484,20 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(10)
+        tools = QHBoxLayout()
+        tools.setSpacing(8)
+        tools.addStretch(1)
+        self.history_delete_btn = QPushButton("删除选中")
+        self.history_delete_btn.setObjectName("Ghost")
+        self.history_delete_btn.setFixedHeight(34)
+        self.history_delete_btn.clicked.connect(self._delete_selected_history)
+        tools.addWidget(self.history_delete_btn)
+        self.history_clear_btn = QPushButton("清空历史")
+        self.history_clear_btn.setObjectName("Ghost")
+        self.history_clear_btn.setFixedHeight(34)
+        self.history_clear_btn.clicked.connect(self._clear_history)
+        tools.addWidget(self.history_clear_btn)
+        layout.addLayout(tools)
         self.history_table = QTableWidget(0, 6)
         self.history_table.setHorizontalHeaderLabels(["时间", "方向", "通过", "对端", "内容", "状态"])
         self.history_table.verticalHeader().setVisible(False)
@@ -504,6 +518,27 @@ class MainWindow(QMainWindow):
         self.history_empty.setObjectName("Muted")
         layout.addWidget(self.history_empty)
         return page
+
+    def _delete_selected_history(self) -> None:
+        row = self.history_table.currentRow()
+        if row < 0:
+            return
+        item = self.history_table.item(row, 0)
+        entry_id = item.data(Qt.ItemDataRole.UserRole) if item else None
+        if not entry_id:
+            return
+        if QMessageBox.question(self, "删除记录", "删除这条传输记录？") != QMessageBox.StandardButton.Yes:
+            return
+        self.node.delete_history(str(entry_id))
+        self._load_history()
+
+    def _clear_history(self) -> None:
+        if self.history_table.rowCount() == 0:
+            return
+        if QMessageBox.question(self, "清空历史", "清空全部传输记录？此操作不可撤销。") != QMessageBox.StandardButton.Yes:
+            return
+        self.node.clear_history()
+        self._load_history()
 
     def _build_settings_page(self) -> QWidget:
         scroll, body, layout = self._page_scroll()
@@ -937,6 +972,9 @@ class MainWindow(QMainWindow):
                     elif item.get("status") in ("failed", "rejected"):
                         cell.setForeground(QBrush(QColor(p["danger"])))
                 self.history_table.setItem(row, col, cell)
+            anchor = self.history_table.item(row, 0)
+            if anchor is not None:
+                anchor.setData(Qt.ItemDataRole.UserRole, str(item.get("id") or ""))
         self.history_empty.setVisible(not items)
 
     def _refresh_settings_state(self) -> None:

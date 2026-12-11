@@ -2080,6 +2080,12 @@ class AsterNode:
     def public_history(self, limit: int = 50) -> list[dict[str, Any]]:
         return self.history.list(limit)
 
+    def delete_history(self, entry_id: str) -> bool:
+        return self.history.remove(entry_id)
+
+    def clear_history(self) -> None:
+        self.history.clear()
+
 
 # ---------------------------------------------------------------------------
 # HTTP 服务
@@ -2121,6 +2127,9 @@ class AsterHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         self._dispatch("POST")
+
+    def do_DELETE(self) -> None:
+        self._dispatch("DELETE")
 
     def _dispatch(self, method: str) -> None:
         parsed = urlparse(self.path)
@@ -2224,6 +2233,27 @@ class AsterHandler(BaseHTTPRequestHandler):
         if method == "GET" and path == "/api/v1/history":
             self._require_web(query)
             self._send_json({"history": node.public_history(100)})
+            return
+        if method == "DELETE" and path == "/api/v1/history":
+            self._require_web(query)
+            node.clear_history()
+            self._send_json({"ok": True})
+            return
+        if method == "DELETE" and path.startswith("/api/v1/history/"):
+            self._require_web(query)
+            entry_id = path.rsplit("/", 1)[-1]
+            self._send_json({"ok": node.delete_history(entry_id)})
+            return
+        if method == "POST" and path == "/api/v1/history/delete":
+            self._require_web(query)
+            body = self._read_json()
+            entry_id = str(body.get("id") or "")
+            self._send_json({"ok": node.delete_history(entry_id)})
+            return
+        if method == "POST" and path == "/api/v1/history/clear":
+            self._require_web(query)
+            node.clear_history()
+            self._send_json({"ok": True})
             return
         if method == "POST" and path == "/api/v1/hello":
             body = self._read_json()

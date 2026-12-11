@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aster.app.AddressParser
@@ -114,64 +116,69 @@ fun ConnectScreen(
             .padding(horizontal = 22.dp),
     ) {
         Spacer(Modifier.height(26.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StarStream(Modifier.size(58.dp))
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    "Aster",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    "空气感 · 本地直连",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                )
-            }
+        Box(
+            Modifier.fillMaxWidth().height(52.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "Aster",
+                style = MaterialTheme.typography.displaySmall,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+            StarStream(
+                Modifier
+                    .size(42.dp)
+                    .align(Alignment.Center)
+                    .offset(x = (-112).dp),
+            )
         }
         Spacer(Modifier.height(22.dp))
         Text(
-            "把文件，轻轻\n放到电脑上。",
-            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 40.sp),
+            "把文件，交给星流。",
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 42.sp),
             color = colors.textPrimary,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "同一局域网内直连，不经过云端。先连接你的电脑。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(26.dp))
 
         GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
             Column {
-                Text("连接电脑", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                Text(
+                    "连接电脑",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                )
                 Spacer(Modifier.height(18.dp))
-                SectionLabel("电脑地址")
-                Spacer(Modifier.height(8.dp))
                 GlassTextField(
                     value = address,
                     onValueChange = {
                         address = it
                         localError = null
                     },
-                    placeholder = "192.168.1.8:47820",
+                    placeholder = "电脑地址",
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+                    textAlign = TextAlign.Center,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Next,
                     ),
                 )
-                Spacer(Modifier.height(16.dp))
-                SectionLabel("配对码")
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 GlassTextField(
                     value = code,
                     onValueChange = { raw ->
                         code = raw.filter { it.isDigit() }.take(6)
                         localError = null
                     },
-                    placeholder = "电脑上显示的 6 位数字",
+                    placeholder = "6 位配对码",
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+                    textAlign = TextAlign.Center,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.NumberPassword,
                         imeAction = ImeAction.Done,
@@ -182,8 +189,10 @@ fun ConnectScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(
                         localError ?: state.error.orEmpty(),
+                        modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.danger,
+                        textAlign = TextAlign.Center,
                     )
                 }
                 Spacer(Modifier.height(18.dp))
@@ -194,64 +203,52 @@ fun ConnectScreen(
                     loading = busy,
                     onClick = { connect() },
                 )
-                Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(1.dp)
-                            .padding(end = 12.dp)
-                            .then(
-                                Modifier.androidxBackground(colors.hairline),
-                            ),
-                    )
-                    Text("或", style = MaterialTheme.typography.labelSmall, color = colors.textFaint)
-                    Spacer(Modifier.width(12.dp))
-                    SoftButton(
-                        text = "扫描二维码",
-                        modifier = Modifier.weight(1.4f),
-                        enabled = !busy,
-                        onClick = onScan,
-                    )
-                }
-            }
-        }
-
-        val inboxCount = state.inboxFiles + state.inboxTexts
-        if (inboxCount > 0) {
-            Spacer(Modifier.height(16.dp))
-            GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pill("待发送", tone = PillTone.Warning)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "有 $inboxCount 项系统分享暂存中，连接后会自动加入发送列表。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp)) {
-            Column {
-                Text("怎么连接", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                 Spacer(Modifier.height(10.dp))
-                StepRow(1, "在电脑上打开 Aster，点「连接手机」")
-                StepRow(2, "把电脑显示的地址和配对码填进来")
-                StepRow(3, "也可以直接扫描电脑端的二维码")
+                SoftButton(
+                    text = "扫描二维码",
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    onClick = onScan,
+                )
             }
         }
 
-        Spacer(Modifier.height(28.dp))
-        Text(
-            "文件不经过云端 · HTTPS 证书需你亲自确认",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textFaint,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        Spacer(Modifier.height(24.dp))
+        GlassCard {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "怎么连接",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "1  电脑打开 Aster，点「连接手机」",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    "2  输入电脑显示的地址和配对码",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    "3  也可以直接扫描电脑端二维码",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
         Spacer(Modifier.height(24.dp))
     }
 

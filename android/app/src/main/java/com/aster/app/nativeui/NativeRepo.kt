@@ -218,6 +218,34 @@ class NativeRepo private constructor(private val appContext: Context) {
         pollJob = null
     }
 
+    fun deleteHistory(entryId: String) {
+        val endpoint = prefs.endpoint() ?: return
+        val token = prefs.webToken() ?: return
+        scope.launch {
+            val result = runCatching { api.deleteHistory(endpoint, token, entryId) }
+            val error = result.exceptionOrNull()
+            val ok = result.getOrNull()?.optBoolean("ok", false) == true
+            if (error != null || !ok) {
+                setNotice("删除失败：${error?.message ?: "电脑端未更新，请重启桌面端"}")
+            }
+            fetchState()
+        }
+    }
+
+    fun clearHistory() {
+        val endpoint = prefs.endpoint() ?: return
+        val token = prefs.webToken() ?: return
+        scope.launch {
+            val result = runCatching { api.clearHistory(endpoint, token) }
+            val error = result.exceptionOrNull()
+            val ok = result.getOrNull()?.optBoolean("ok", false) == true
+            if (error != null || !ok) {
+                setNotice("清空失败：${error?.message ?: "电脑端未更新，请重启桌面端"}")
+            }
+            fetchState()
+        }
+    }
+
     fun refreshNow() {
         if (!state.value.paired) return
         scope.launch { fetchState() }
@@ -549,13 +577,14 @@ class NativeRepo private constructor(private val appContext: Context) {
     // ------------------------------------------------------------ 系统分享
 
     fun ingestShareIntent(intent: Intent?): NativeShare.Ingested {
-        val ingested = NativeShare.ingest(appContext, intent)
+        val ingested = NativeShare.ingest(appContext, intent, inbox)
         refreshInbox()
         return ingested
     }
 
     fun handleIncomingShare(intent: Intent?): NativeShare.Ingested {
         val ingested = ingestShareIntent(intent)
+        android.util.Log.d("AsterShare", "handle incoming files=${ingested.files} texts=${ingested.texts} inboxTexts=${inbox.pendingTexts()}")
         if (ingested.total > 0) {
             setNotice(
                 if (state.value.paired) {

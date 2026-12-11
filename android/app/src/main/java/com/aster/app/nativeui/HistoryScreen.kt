@@ -19,8 +19,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +41,11 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HistoryScreen(state: NativeUiState) {
+fun HistoryScreen(
+    state: NativeUiState,
+    onDelete: (String) -> Unit = {},
+    onClear: () -> Unit = {},
+) {
     val colors = AsterTheme.colors
     var filter by rememberSaveable { mutableIntStateOf(0) }
 
@@ -57,11 +64,18 @@ fun HistoryScreen(state: NativeUiState) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 130.dp),
     ) {
         item {
-            ScreenHeader(
-                eyebrow = "历史",
-                title = "来往记录",
-                subtitle = "发送与接收的完整记录，只保存在这台电脑上。",
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Box(Modifier.weight(1f)) {
+                    ScreenHeader(
+                        eyebrow = "历史",
+                        title = "来往记录",
+                        subtitle = "发送与接收的完整记录，只保存在这台电脑上。",
+                    )
+                }
+                if (history.isNotEmpty()) {
+                    TextButton(onClick = onClear) { Text("清空") }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             FilterBar(current = filter, onSelect = { filter = it })
             Spacer(Modifier.height(8.dp))
@@ -98,7 +112,7 @@ fun HistoryScreen(state: NativeUiState) {
                         modifier = Modifier.padding(top = 14.dp, bottom = 8.dp, start = 4.dp),
                     )
                 }
-                HistoryRow(entry)
+                HistoryRow(entry, onDelete = { onDelete(entry.id) })
                 Spacer(Modifier.height(9.dp))
             }
         }

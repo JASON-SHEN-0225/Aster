@@ -21,12 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.TextSnippet
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,7 +68,7 @@ fun ReceiveScreen(
         .filter { it.canAccept || it.isActive }
         .sortedByDescending { it.created }
     val downloads = tasks.filter { it.kind == TaskKind.DOWNLOAD }
-    val activeDownloads = downloads.filter { it.isActive } + downloads.filterNot { it.isActive }.take(2)
+    val activeDownloads = downloads.filter { it.isActive }
     val incomingTransfers = server?.transfers.orEmpty()
         .filter { !it.isOutgoing && it.isActive }
     val incomingHistory = server?.history.orEmpty()
@@ -105,7 +107,7 @@ fun ReceiveScreen(
             ScreenHeader(
                 eyebrow = "接收",
                 title = "从电脑收下",
-                subtitle = "文件保存到 ${server?.downloadDir?.ifBlank { "下载/Aster" } ?: "下载/Aster"}；文本自动复制",
+                subtitle = "文件保存到手机 Download/Aster；文本自动复制",
             )
             Spacer(Modifier.height(4.dp))
         }
@@ -387,7 +389,7 @@ private fun OfferCard(
 }
 
 @Composable
-fun HistoryRow(entry: NativeHistoryItem) {
+fun HistoryRow(entry: NativeHistoryItem, onDelete: (() -> Unit)? = null) {
     val colors = AsterTheme.colors
     GlassCard(contentPadding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -429,6 +431,16 @@ fun HistoryRow(entry: NativeHistoryItem) {
                 Pill("完成", tone = PillTone.Positive)
             } else if (entry.status == "failed" || entry.status == "cancelled") {
                 Pill(if (entry.status == "failed") "失败" else "已取消", tone = PillTone.Danger)
+            }
+            if (onDelete != null && entry.id.isNotBlank()) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "删除记录",
+                        modifier = Modifier.size(15.dp),
+                        tint = colors.textFaint,
+                    )
+                }
             }
         }
     }
