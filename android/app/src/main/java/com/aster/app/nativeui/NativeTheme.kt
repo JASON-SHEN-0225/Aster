@@ -1,6 +1,7 @@
 package com.aster.app.nativeui
 
 import android.app.Activity
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -59,9 +60,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
 
 @Immutable
 data class AsterColors(
@@ -210,7 +216,7 @@ private val asterShapes = Shapes(
 )
 
 @Composable
-fun AsterTheme(themeMode: String, content: @Composable () -> Unit) {
+fun AsterTheme(themeMode: String, glassStrength: Float = 0.75f, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     val dark = when (themeMode) {
         "dark" -> true
@@ -252,7 +258,15 @@ fun AsterTheme(themeMode: String, content: @Composable () -> Unit) {
     } else {
         scheme
     }
-    CompositionLocalProvider(LocalAsterColors provides colors) {
+    // 页面背景层只记录一次，所有液态玻璃控件通过 drawBackdrop 采样它做折射 / 模糊。
+    val backdrop = rememberLayerBackdrop()
+    val tuning = remember { GlassTuning(glassStrength) }
+    SideEffect { tuning.strength = glassStrength.coerceIn(0f, 1f) }
+    CompositionLocalProvider(
+        LocalAsterColors provides colors,
+        LocalGlassBackdrop provides backdrop,
+        LocalGlassTuning provides tuning,
+    ) {
         MaterialTheme(
             colorScheme = materialScheme,
             typography = asterTypography,
@@ -282,6 +296,7 @@ private fun ApplySystemBars(dark: Boolean) {
 @Composable
 fun AirBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = AsterTheme.colors
+    val backdrop = LocalGlassBackdrop.current
     val transition = rememberInfiniteTransition(label = "air")
     val drift by transition.animateFloat(
         initialValue = 0f,
@@ -292,16 +307,19 @@ fun AirBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit
         ),
         label = "drift",
     )
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(colors.backgroundTop, colors.backgroundBottom),
+    Box(modifier.fillMaxSize()) {
+        // 背景层（渐变 + 光斑）被 layerBackdrop 录制为玻璃控件的采样源；内容层与它同级，避免自引用。
+        Box(
+            Modifier
+                .matchParentSize()
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(colors.backgroundTop, colors.backgroundBottom),
+                    ),
                 ),
-            ),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             val shift = drift * 0.06f
@@ -332,6 +350,27 @@ fun AirBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit
                 radius = w * 0.7f,
                 center = Offset(w * (0.25f - shift), h * 0.9f),
             )
+            // 为液态玻璃折射增加两块更饱和的色斑（深浅主题都可见）。
+            val accentAlpha = if (colors.isDark) 0.30f else 0.26f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(colors.jade.copy(alpha = accentAlpha), Color.Transparent),
+                    center = Offset(w * (0.78f + shift), h * 0.62f),
+                    radius = w * 0.48f,
+                ),
+                radius = w * 0.48f,
+                center = Offset(w * (0.78f + shift), h * 0.62f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(colors.amber.copy(alpha = accentAlpha * 0.8f), Color.Transparent),
+                    center = Offset(w * (0.08f - shift), h * 0.52f),
+                    radius = w * 0.42f,
+                ),
+                radius = w * 0.42f,
+                center = Offset(w * (0.08f - shift), h * 0.52f),
+            )
+            }
         }
         content()
     }
@@ -349,8 +388,22 @@ fun GlassCard(
     val colors = AsterTheme.colors
     val shape = RoundedCornerShape(corner.dp)
     val base = modifier
+        .liquidGlass(
+            shape = shape,
+            surface = if (strong) colors.cardStrong else colors.card,
+            blur = 10.dp,
+            refractionHeight = 12.dp,
+            refractionAmount = 18.dp,
+            highlight = { Highlight.Ambient },
+            shadow = {
+                Shadow(
+                    radius = 18.dp,
+                    offset = DpOffset(0.dp, 6.dp),
+                    color = Color.Black.copy(alpha = if (colors.isDark) 0.30f else 0.08f),
+                )
+            },
+        )
         .clip(shape)
-        .background(if (strong) colors.cardStrong else colors.card)
         .border(BorderStroke(1.dp, colors.hairline), shape)
     Box(
         modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
@@ -367,30 +420,16 @@ fun InkButton(
     loading: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val colors = AsterTheme.colors
-    Button(
+    LiquidGlassButton(
+        text = text,
         onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier.height(54.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = colors.primaryButton,
-            contentColor = colors.onPrimaryButton,
-            disabledContainerColor = colors.primaryButton.copy(alpha = 0.32f),
-            disabledContentColor = colors.onPrimaryButton.copy(alpha = 0.7f),
-        ),
-        contentPadding = PaddingValues(horizontal = 26.dp),
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = colors.onPrimaryButton,
-            )
-        } else {
-            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        }
-    }
+        modifier = modifier,
+        style = GlassButtonStyle.Primary,
+        enabled = enabled,
+        loading = loading,
+        height = 54.dp,
+        horizontalPadding = 26.dp,
+    )
 }
 
 @Composable
@@ -400,24 +439,15 @@ fun SoftButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val colors = AsterTheme.colors
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        modifier
-            .height(50.dp)
-            .clip(shape)
-            .background(colors.cardStrong)
-            .border(BorderStroke(1.dp, colors.hairline), shape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) colors.textPrimary else colors.textFaint,
-        )
-    }
+    LiquidGlassButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        style = GlassButtonStyle.Secondary,
+        enabled = enabled,
+        height = 50.dp,
+        horizontalPadding = 22.dp,
+    )
 }
 
 @Composable
@@ -454,26 +484,13 @@ fun ThinProgress(
     track: Color = AsterTheme.colors.textFaint.copy(alpha = 0.2f),
     height: Int = 6,
 ) {
-    Canvas(
-        modifier
-            .fillMaxWidth()
-            .height(height.dp),
-    ) {
-        val radius = size.height / 2f
-        drawRoundRect(
-            color = track,
-            size = size,
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-        )
-        val width = size.width * progress.coerceIn(0f, 1f)
-        if (width > 0f) {
-            drawRoundRect(
-                color = color,
-                size = Size(width.coerceAtLeast(radius * 2), size.height),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-            )
-        }
-    }
+    LiquidGlassProgress(
+        progress = progress,
+        modifier = modifier,
+        color = color,
+        track = track,
+        height = height,
+    )
 }
 
 @Composable

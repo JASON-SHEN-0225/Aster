@@ -1,4 +1,4 @@
-# Aster · 星流 4.0
+# Aster · 星流 4.1
 
 **局域网文件流转，快而克制。**
 
@@ -17,9 +17,9 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 
 | 文件 | 说明 |
 |---|---|
-| `Aster-Setup-4.0.0.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
+| `Aster-Setup-4.1.0.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
 | `Aster.exe` | 免安装桌面端 |
-| `Aster-4.0.0-release.apk` | Android APK |
+| `Aster-4.1.0-release.apk` | Android APK |
 | `SHA256SUMS.txt` | 下载校验值 |
 
 从源码运行或自行打包见 [开发与构建](#开发与构建)。
@@ -35,6 +35,8 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 - 实时速度、进度、平均速度、历史
 - 浅色 / 深色主题、托盘、开机自启
 - 手机网页 + 原生 APK：air / ink / jade 视觉，浮动玻璃导航
+- 桌面端无边框圆角窗口，Windows 11 亚克力（DWM）液态玻璃材质，底部居中胶囊导航与独立「设备」页
+- Android 端基于 AndroidLiquidGlass 的液态玻璃按钮、滑块、分段控件与底部胶囊导航，玻璃强度可调
 - 原生 Android APK：系统分享/微信“用其他应用打开”直接加入待发送队列
 - APK 设备命名（系统名优先，可改名），网页端显示“网页端设备#随机编号”
 - 电脑端右上角深浅色滑块，一键切换
@@ -54,9 +56,9 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 |---|---|
 | ![手机设置](docs/screenshots/mobile-settings.png) | ![接收](docs/screenshots/mobile-offer.png) |
 
-### 4.0 视觉
+### 4.1 液态玻璃
 
-桌面、网页、原生 APK 与官网共用 air / ink / jade 设计语言；截图见 `docs/screenshots/`。
+桌面端使用无边框圆角窗口、DWM 亚克力背景与自绘高光，导航改为底部居中胶囊；Android 端在 air / ink / jade 设计语言上接入 AndroidLiquidGlass，实现可调强度的按钮、滑块、分段控件与底部导航玻璃效果；截图见 `docs/screenshots/`。
 
 ## 仓库结构
 
@@ -86,7 +88,7 @@ Aster/
 
 ### 安装
 
-从 [Releases](https://github.com/JASON-SHEN-0225/Aster/releases/latest) 下载 `Aster-Setup-4.0.0.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
+从 [Releases](https://github.com/JASON-SHEN-0225/Aster/releases/latest) 下载 `Aster-Setup-4.1.0.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
 
 - 安装到 `C:\Program Files\Aster`
 - 添加 Windows 防火墙规则：TCP 47820/47821、UDP 47820
@@ -99,7 +101,7 @@ Aster/
 ### 连接手机
 
 1. 手机和电脑连同一个 Wi-Fi。
-2. 打开 GUI，点左下角「二维码」。
+2. 打开 GUI，进入底部导航的「设备」页，点「显示二维码」。
 3. 手机扫码，或访问 `http://电脑IP:47820/?pair=配对码`。
 4. 首次进入自动配对；HTTPS 需要接受自签名证书。
 5. Android 原生 APK 首次启动停在连接页；扫码或输入地址 + 配对码连接。桌面端更新 exe 后不需要重装 APK，重新扫码即可。
@@ -154,7 +156,7 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 - 安装包脚本在 `installer\`，产物写入 `installer\dist\`（不提交）
 - APK 构建与已知限制见 [`docs/ANDROID.md`](docs/ANDROID.md)；release 签名读取 `android/keystore.properties`（不提交，模板见 [`android/keystore.properties.example`](android/keystore.properties.example)）
 - 测试：`python -m unittest tests.test_e2e -v`（14 个端到端用例，约 25 秒）
-- 3.x WebView APK 曾在 Xiaomi 17 Pro Max / Android 17 实测 2 GB 后台上传；4.0 原生 APK 尚未做真机回归
+- 3.x WebView APK 曾在 Xiaomi 17 Pro Max / Android 17 实测 2 GB 后台上传；4.1 原生 APK 尚未做真机回归
 - 本机有系统代理时先设置 `$env:NO_PROXY="127.0.0.1,localhost"`，否则网页用例会走代理超时
 - GitHub Actions 会在 Windows 上运行同一套测试，并检查官网的 i18n 与静态资源引用
 
@@ -165,9 +167,9 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 - APK 为原生 Compose 应用，电脑端 Aster 必须运行
 - APK 启动停在连接页，不自动扫码；扫码按钮可随时调用相机
 - HTTPS 为自签名证书，首次需手动接受
-- 4.0 四端统一为 air / ink / jade 轻玻璃视觉
+- 4.1 桌面端为 DWM 亚克力 + 自绘液态玻璃；Windows 10 或系统不支持时退化为半透明玻璃样式
 - 原生 APK 的后台传输依赖前台服务；不同厂商省电策略仍可能影响长时间传输
-- 4.0 原生 APK 已完成编译与签名，但本次环境没有可用真机/模拟器，配对、分享、传输与通知尚未做运行时验证
+- 4.1 原生 APK 已完成编译与签名，但本次环境没有可用真机/模拟器，AndroidLiquidGlass 控件、配对、分享、传输与通知尚未做真机运行时验证
 
 ## 作者
 

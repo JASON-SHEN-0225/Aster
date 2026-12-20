@@ -2,6 +2,7 @@
 build/
 dist/
 Aster.exe
+Aster-Setup-*.exe
 *.spec
 
 # ---- 发布附件（大文件请走 GitHub Releases） ----------------------------

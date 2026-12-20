@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,13 +70,19 @@ class NativeActivity : ComponentActivity() {
         consumeShareIntent(intent)
         setContent {
             var themeMode by remember { mutableStateOf(repo.themeMode()) }
-            AsterTheme(themeMode = themeMode) {
+            var glassStrength by remember { mutableFloatStateOf(repo.glassStrength()) }
+            AsterTheme(themeMode = themeMode, glassStrength = glassStrength) {
                 NativeRoot(
                     repo = repo,
                     themeMode = themeMode,
                     onThemeChange = {
                         themeMode = it
                         repo.setThemeMode(it)
+                    },
+                    glassStrength = glassStrength,
+                    onGlassStrengthChange = {
+                        glassStrength = it
+                        repo.setGlassStrength(it)
                     },
                     scanPayload = scanPayload,
                     onScanConsumed = { scanPayload = null },
@@ -148,6 +155,8 @@ private fun NativeRoot(
     repo: NativeRepo,
     themeMode: String,
     onThemeChange: (String) -> Unit,
+    glassStrength: Float,
+    onGlassStrengthChange: (Float) -> Unit,
     scanPayload: ScanPayload?,
     onScanConsumed: () -> Unit,
     onScan: () -> Unit,
@@ -198,6 +207,8 @@ private fun NativeRoot(
                     onTab = { tab = it },
                     themeMode = themeMode,
                     onThemeChange = onThemeChange,
+                    glassStrength = glassStrength,
+                    onGlassStrengthChange = onGlassStrengthChange,
                     onGoSend = { tab = NativeTab.Send },
                     shareTick = shareTick,
                 )

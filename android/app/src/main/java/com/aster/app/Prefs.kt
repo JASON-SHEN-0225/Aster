@@ -95,6 +95,12 @@ class Prefs(context: Context) {
         sp.edit().putString(KEY_THEME, mode).apply()
     }
 
+    fun glassStrength(): Float = sp.getFloat(KEY_GLASS, 0.75f).coerceIn(0f, 1f)
+
+    fun saveGlassStrength(value: Float) {
+        sp.edit().putFloat(KEY_GLASS, value.coerceIn(0f, 1f)).apply()
+    }
+
     fun pendingUpdateApk(): String? = sp.getString(KEY_PENDING_UPDATE, null)
 
     fun savePendingUpdateApk(path: String?) {
@@ -123,6 +129,7 @@ class Prefs(context: Context) {
         private const val KEY_WEB_ID = "web_id"
         private const val KEY_WEB_NAME = "web_name"
         private const val KEY_THEME = "native_theme"
+        private const val KEY_GLASS = "glass_strength"
         private const val KEY_PENDING_UPDATE = "native_pending_apk"
         private const val KEY_PENDING_QUEUE = "native_pending_queue"
         private const val KEY_INBOX_PROMPT = "native_inbox_prompt"

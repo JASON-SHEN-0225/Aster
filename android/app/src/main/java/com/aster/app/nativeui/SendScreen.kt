@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
@@ -60,11 +61,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.aster.app.ByteFormat
 import androidx.documentfile.provider.DocumentFile
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -223,6 +227,15 @@ fun SendScreen(
                         Modifier
                             .fillMaxWidth()
                             .height(154.dp)
+                            .liquidGlass(
+                                shape = RoundedCornerShape(20.dp),
+                                surface = colors.cardStrong.copy(alpha = 0.55f),
+                                blur = 8.dp,
+                                refractionHeight = 12.dp,
+                                refractionAmount = 18.dp,
+                                highlight = { Highlight.Ambient },
+                                shadow = null,
+                            )
                             .clip(RoundedCornerShape(20.dp))
                             .clickable(enabled = !folderLoading) {
                                 filePicker.launch(arrayOf("*/*"))
@@ -437,8 +450,22 @@ private fun TransferOrb(task: TransferTask) {
     Box(
         Modifier
             .size(88.dp)
-            .clip(CircleShape)
-            .background(colors.cardStrong),
+            .liquidGlass(
+                shape = CircleShape,
+                surface = colors.cardStrong.copy(alpha = 0.82f),
+                blur = 8.dp,
+                refractionHeight = 14.dp,
+                refractionAmount = 22.dp,
+                highlight = { Highlight.Default },
+                shadow = {
+                    Shadow(
+                        radius = 14.dp,
+                        offset = DpOffset(0.dp, 5.dp),
+                        color = Color.Black.copy(alpha = if (colors.isDark) 0.35f else 0.12f),
+                    )
+                },
+            )
+            .clip(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize().padding(7.dp)) {

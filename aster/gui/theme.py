@@ -11,19 +11,19 @@ _ASSET_DIR = Path(
 _CHEVRON = (_ASSET_DIR / "chevron-down.svg").as_posix()
 
 LIGHT = {
-    "bg": "#F3F4F6",
-    "bg_alt": "#E7EAEF",
-    "air_ice": "#E4ECF4",
-    "air_mint": "#E3F0EA",
-    "air_silver": "#F1EEEA",
-    "card": "#FFFFFF",
-    "card_alt": "#F6F7F9",
-    "glass": "rgba(255, 255, 255, 0.76)",
-    "glass_border": "rgba(255, 255, 255, 0.78)",
-    "hero_a": "rgba(255, 255, 255, 0.94)",
-    "hero_b": "rgba(255, 255, 255, 0.86)",
-    "hero_border": "rgba(255, 255, 255, 0.82)",
-    "drop_bg": "rgba(255, 255, 255, 0.38)",
+    "bg": "#EEF2F6",
+    "bg_alt": "rgba(17, 17, 20, 0.06)",
+    "air_ice": "rgba(220, 234, 247, 0.42)",
+    "air_mint": "rgba(220, 240, 232, 0.42)",
+    "air_silver": "rgba(240, 237, 232, 0.42)",
+    "card": "rgba(255, 255, 255, 0.58)",
+    "card_alt": "rgba(255, 255, 255, 0.42)",
+    "glass": "rgba(255, 255, 255, 0.46)",
+    "glass_border": "rgba(255, 255, 255, 0.82)",
+    "hero_a": "rgba(255, 255, 255, 0.66)",
+    "hero_b": "rgba(255, 255, 255, 0.40)",
+    "hero_border": "rgba(255, 255, 255, 0.86)",
+    "drop_bg": "rgba(255, 255, 255, 0.24)",
     "text": "#111114",
     "text2": "#5F6067",
     "text3": "#97979E",
@@ -31,10 +31,10 @@ LIGHT = {
     "border_strong": "rgba(17, 17, 20, 0.16)",
     "accent": "#111114",
     "accent_hover": "#2A2A2F",
-    "accent_soft": "#EEF0F3",
+    "accent_soft": "rgba(17, 17, 20, 0.07)",
     "on_accent": "#FFFFFF",
     "mint": "#1A9E6F",
-    "mint_soft": "#E3F0EA",
+    "mint_soft": "rgba(26, 158, 111, 0.14)",
     "danger": "#D9480F",
     "danger_soft": "#FCEFE8",
     "success": "#1A9E6F",
@@ -43,18 +43,18 @@ LIGHT = {
 
 DARK = {
     "bg": "#0D0D10",
-    "bg_alt": "#16161A",
-    "air_ice": "#141B22",
-    "air_mint": "#13201C",
-    "air_silver": "#1A1816",
-    "card": "#1A1A1E",
-    "card_alt": "#202024",
-    "glass": "rgba(26, 26, 30, 0.84)",
-    "glass_border": "rgba(255, 255, 255, 0.08)",
-    "hero_a": "rgba(26, 26, 30, 0.96)",
-    "hero_b": "rgba(32, 32, 36, 0.88)",
-    "hero_border": "rgba(255, 255, 255, 0.08)",
-    "drop_bg": "rgba(255, 255, 255, 0.025)",
+    "bg_alt": "rgba(255, 255, 255, 0.07)",
+    "air_ice": "rgba(22, 32, 44, 0.45)",
+    "air_mint": "rgba(20, 36, 31, 0.42)",
+    "air_silver": "rgba(36, 33, 30, 0.42)",
+    "card": "rgba(30, 32, 40, 0.56)",
+    "card_alt": "rgba(44, 46, 58, 0.40)",
+    "glass": "rgba(26, 28, 36, 0.44)",
+    "glass_border": "rgba(255, 255, 255, 0.13)",
+    "hero_a": "rgba(40, 42, 54, 0.60)",
+    "hero_b": "rgba(28, 30, 40, 0.40)",
+    "hero_border": "rgba(255, 255, 255, 0.15)",
+    "drop_bg": "rgba(255, 255, 255, 0.04)",
     "text": "#F3F4F6",
     "text2": "#A8A8B0",
     "text3": "#717178",
@@ -62,10 +62,10 @@ DARK = {
     "border_strong": "rgba(255, 255, 255, 0.16)",
     "accent": "#F3F4F6",
     "accent_hover": "#FFFFFF",
-    "accent_soft": "#25252A",
+    "accent_soft": "rgba(255, 255, 255, 0.10)",
     "on_accent": "#111114",
     "mint": "#58C79E",
-    "mint_soft": "#17352A",
+    "mint_soft": "rgba(88, 199, 158, 0.16)",
     "danger": "#FF8A65",
     "danger_soft": "#3A1D16",
     "success": "#58C79E",
@@ -84,9 +84,16 @@ def build_qss(theme: str) -> str:
         font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
     }}
     QMainWindow, QWidget#Root {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-            stop:0 {p['bg']}, stop:0.46 {p['air_ice']}, stop:0.78 {p['bg']}, stop:1 {p['air_mint']});
+        background: transparent;
         color: {p['text']};
+    }}
+    QStatusBar {{
+        background: transparent;
+        color: {p['text3']};
+        font-size: 11.5px;
+    }}
+    QStatusBar::item {{
+        border: 0;
     }}
     QWidget#Content {{
         background: transparent;
@@ -103,13 +110,21 @@ def build_qss(theme: str) -> str:
     QScrollArea > QWidget#qt_scrollarea_viewport {{
         background: transparent;
     }}
-    QFrame#Sidebar {{
+    QFrame#TitleBar {{
+        background: transparent;
+    }}
+    QFrame#NavCapsule {{
         background: {p['glass']};
         border: 1px solid {p['glass_border']};
-        border-radius: 26px;
+        border-radius: 29px;
     }}
-    QFrame#TopBar {{
+    QLabel#BrandTag {{
+        color: {p['text3']};
+        font-size: 11.5px;
+        font-weight: 550;
+        padding: 2px 2px;
         background: transparent;
+        border: 0;
     }}
     QLabel {{
         background: transparent;
@@ -124,8 +139,18 @@ def build_qss(theme: str) -> str:
         color: {p['text3']};
         letter-spacing: 2px;
     }}
+    QLabel#PhoneState {{
+        font-size: 20px;
+        font-weight: 700;
+        color: {p['text']};
+    }}
+    QLabel#LocalInfo {{
+        font-size: 14.5px;
+        font-weight: 550;
+        color: {p['text2']};
+    }}
     QLabel#PageTitle {{
-        font-size: 28px;
+        font-size: 21px;
         font-weight: 700;
         color: {p['text']};
     }}
@@ -207,13 +232,13 @@ def build_qss(theme: str) -> str:
         border-color: transparent;
     }}
     QPushButton#Ghost {{
-        background: {p['card']};
-        border: 1px solid {p['border']};
+        background: {p['card_alt']};
+        border: 1px solid {p['glass_border']};
         color: {p['text2']};
     }}
     QPushButton#Ghost:hover, QPushButton#Ghost:focus {{
         border-color: {p['accent']};
-        background: {p['accent_soft']};
+        background: {p['card']};
         color: {p['text']};
     }}
     QPushButton#Ghost:pressed {{
@@ -242,27 +267,45 @@ def build_qss(theme: str) -> str:
         color: {p['danger']};
     }}
     QPushButton#NavButton {{
-        text-align: left;
-        padding: 10px 13px;
+        text-align: center;
+        padding: 8px 14px;
         border: 1px solid transparent;
-        border-radius: 10px;
+        border-radius: 20px;
         color: {p['text2']};
-        font-size: 13.5px;
+        font-size: 13px;
         font-weight: 600;
+        background: transparent;
     }}
     QPushButton#NavButton:hover {{
-        background: {p['bg_alt']};
+        background: {p['card_alt']};
         color: {p['text']};
     }}
     QPushButton#NavButton:checked {{
-        background: {p['accent_soft']};
-        border-color: {p['accent']};
-        color: {p['accent']};
+        background: {p['accent']};
+        border-color: transparent;
+        color: {p['on_accent']};
         font-weight: 650;
     }}
+    QPushButton#WinBtn, QPushButton#WinCloseBtn {{
+        background: transparent;
+        border: 0;
+        border-radius: 16px;
+        padding: 0;
+        color: {p['text2']};
+        font-size: 14px;
+        font-weight: 500;
+    }}
+    QPushButton#WinBtn:hover {{
+        background: {p['accent_soft']};
+        color: {p['text']};
+    }}
+    QPushButton#WinCloseBtn:hover {{
+        background: #E5484D;
+        color: #FFFFFF;
+    }}
     QFrame#SchemeSwitch {{
-        background: {p['bg_alt']};
-        border: 1px solid {p['border']};
+        background: {p['card_alt']};
+        border: 1px solid {p['glass_border']};
         border-radius: 15px;
     }}
     QPushButton#SchemeOption {{
@@ -285,8 +328,8 @@ def build_qss(theme: str) -> str:
     }}
     QFrame#Card, QFrame#DeviceCard, QFrame#TransferCard, QFrame#DropZone, QFrame#SettingCard {{
         background: {p['card']};
-        border: 1px solid {p['border']};
-        border-radius: 24px;
+        border: 1px solid {p['glass_border']};
+        border-radius: 22px;
     }}
     QFrame#DropZone {{
         border: 1.5px dashed {p['border_strong']};

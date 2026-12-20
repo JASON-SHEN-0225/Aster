@@ -149,8 +149,8 @@ class ThemeSwitch(QFrame):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = QRectF(0.8, 0.8, self.width() - 1.6, self.height() - 1.6)
-        track = QColor("#2A2A2F" if self._dark else p["bg_alt"])
-        painter.setPen(QPen(QColor(p["border_strong"]), 1))
+        track = QColor("#2A2A2F") if self._dark else QColor(17, 17, 20, 16)
+        painter.setPen(QPen(QColor(255, 255, 255, 84) if self._dark else QColor(255, 255, 255, 190), 1))
         painter.setBrush(track)
         painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
 

@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.aster.app.nativeui.NativeTab
+import com.kyant.backdrop.highlight.Highlight
 
 @Composable
 fun MainScaffold(
@@ -32,6 +34,8 @@ fun MainScaffold(
     onTab: (NativeTab) -> Unit,
     themeMode: String,
     onThemeChange: (String) -> Unit,
+    glassStrength: Float,
+    onGlassStrengthChange: (Float) -> Unit,
     onGoSend: () -> Unit,
     shareTick: Int,
 ) {
@@ -68,6 +72,8 @@ fun MainScaffold(
                         state = state,
                         themeMode = themeMode,
                         onThemeChange = onThemeChange,
+                        glassStrength = glassStrength,
+                        onGlassStrengthChange = onGlassStrengthChange,
                         onGoSend = onGoSend,
                     )
                 }
@@ -90,7 +96,16 @@ private fun ConnectionStrip(state: NativeUiState, onRetry: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp)
-            .background(colors.cardStrong, shape)
+            .liquidGlass(
+                shape = shape,
+                surface = colors.cardStrong,
+                blur = 8.dp,
+                refractionHeight = 8.dp,
+                refractionAmount = 12.dp,
+                highlight = { Highlight.Ambient },
+                shadow = null,
+            )
+            .clip(shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

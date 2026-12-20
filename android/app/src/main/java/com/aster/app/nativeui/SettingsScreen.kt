@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kyant.backdrop.highlight.Highlight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -54,6 +55,8 @@ fun SettingsScreen(
     state: NativeUiState,
     themeMode: String,
     onThemeChange: (String) -> Unit,
+    glassStrength: Float,
+    onGlassStrengthChange: (Float) -> Unit,
     onGoSend: () -> Unit,
 ) {
     val colors = AsterTheme.colors
@@ -110,8 +113,16 @@ fun SettingsScreen(
                 Box(
                     Modifier
                         .size(34.dp)
+                        .liquidGlass(
+                            shape = CircleShape,
+                            surface = colors.card,
+                            blur = 4.dp,
+                            refractionHeight = 6.dp,
+                            refractionAmount = 10.dp,
+                            highlight = { Highlight.Ambient },
+                            shadow = null,
+                        )
                         .clip(CircleShape)
-                        .background(colors.card)
                         .clickable {
                             nameInput = state.deviceName
                             renameError = null
@@ -182,36 +193,46 @@ fun SettingsScreen(
 
         // 外观
         SettingsCard(icon = Icons.Rounded.Palette, title = "外观") {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(colors.card)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                listOf("light" to "浅色", "dark" to "深色", "system" to "跟随系统").forEach { (mode, label) ->
-                    val selected = themeMode == mode
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(if (selected) colors.ink else androidx.compose.ui.graphics.Color.Transparent)
-                            .clickable { onThemeChange(mode) }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) colors.onInk else colors.textSecondary,
-                        )
+            // 液态玻璃分段滑块（LiquidSlider 风格）：选中项是滑动的玻璃胶囊
+            LiquidGlassSegmented(
+                options = listOf("light", "dark", "system"),
+                selected = themeMode,
+                onSelect = onThemeChange,
+                label = { mode ->
+                    when (mode) {
+                        "light" -> "浅色"
+                        "dark" -> "深色"
+                        else -> "跟随系统"
                     }
-                }
-            }
+                },
+            )
             Spacer(Modifier.height(8.dp))
             Text(
-                "空气感米白 / 夜间墨绿，都由你决定。",
+                "空气感米白 / 夜间墨绿，玻璃指示器会滑到选中项。",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textFaint,
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "液态玻璃折射强度",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    "${(glassStrength.coerceIn(0f, 1f) * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textPrimary,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            LiquidGlassSlider(
+                value = glassStrength.coerceIn(0f, 1f),
+                onValueChange = onGlassStrengthChange,
+            )
+            Text(
+                "拖动调节按钮、卡片与导航的模糊 / 折射强度，0% 为近纯色。",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textFaint,
             )

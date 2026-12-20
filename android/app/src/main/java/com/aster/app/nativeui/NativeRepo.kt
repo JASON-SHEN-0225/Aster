@@ -572,6 +572,12 @@ class NativeRepo private constructor(private val appContext: Context) {
         prefs.saveThemeMode(mode)
     }
 
+    fun glassStrength(): Float = prefs.glassStrength()
+
+    fun setGlassStrength(value: Float) {
+        prefs.saveGlassStrength(value)
+    }
+
     fun deviceName(): String = DeviceName.current(appContext, prefs)
 
     // ------------------------------------------------------------ 系统分享

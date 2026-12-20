@@ -121,34 +121,20 @@ fun HistoryScreen(
 
 @Composable
 private fun FilterBar(current: Int, onSelect: (Int) -> Unit) {
-    val colors = AsterTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(colors.card)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        listOf("全部" to 0, "发送" to 1, "接收" to 2).forEach { (label, value) ->
-            val selected = current == value
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(if (selected) colors.ink else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { onSelect(value) }
-                    .padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) colors.onInk else colors.textSecondary,
-                )
+    // 液态玻璃分段滑块：玻璃指示器随筛选切换滑动
+    LiquidGlassSegmented(
+        options = listOf(0, 1, 2),
+        selected = current,
+        onSelect = onSelect,
+        label = { value ->
+            when (value) {
+                1 -> "发送"
+                2 -> "接收"
+                else -> "全部"
             }
-        }
-    }
+        },
+        height = 44.dp,
+    )
 }
 
 private fun dayLabel(millis: Long): String {
