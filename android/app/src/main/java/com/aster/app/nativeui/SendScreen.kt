@@ -81,6 +81,9 @@ fun SendScreen(
     state: NativeUiState,
     tasks: List<TransferTask>,
     shareTick: Int,
+    quickUris: List<Uri> = emptyList(),
+    quickTick: Int = 0,
+    onQuickConsumed: () -> Unit = {},
 ) {
     val colors = AsterTheme.colors
     val context = LocalContext.current
@@ -160,6 +163,16 @@ fun SendScreen(
                 text = (text + "\n" + drafts.texts.joinToString("\n")).trim()
             }
             message = "已加入 ${drafts.attachments.size + drafts.texts.size} 项系统分享"
+        }
+    }
+
+    LaunchedEffect(quickTick) {
+        if (quickUris.isNotEmpty()) {
+            addUris(quickUris)
+            if (attachments.isNotEmpty()) {
+                message = "已加入 ${attachments.size} 个文件，确认后点发送"
+            }
+            onQuickConsumed()
         }
     }
 

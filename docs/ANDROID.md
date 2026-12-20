@@ -1,6 +1,6 @@
 # Android APK（Aster 4.1.0）
 
-> **4.1.0 变更摘要**：在 4.0 原生 Compose 架构上接入 AndroidLiquidGlass，为按钮、滑块/开关、分段控件与底部导航栏实现液态玻璃效果；底部导航改为悬浮胶囊，设置页新增玻璃强度调节。Android 12+ 使用真实背景模糊，Android 13+ 启用折射与高光，旧版本自动退回半透明玻璃。连接/配对、文件与文本收发、历史、前台服务通知和本地更新继续使用原生实现。下文 3.1.1 的 WebView 细节为历史记录，与 4.1 源码冲突时以 `nativeui/` 和 README 为准。
+> **4.1.0 变更摘要**：在 4.0 原生 Compose 架构上接入 AndroidLiquidGlass，为按钮、滑块/开关、分段控件与底部导航栏实现液态玻璃效果；底部导航为悬浮胶囊，并按酷安底部栏的思路加入 1.5~2 槽宽的液态玻璃放大镜、可拖动吸附的水滴把手与色散/内阴影亮边，中间新增「+」快捷选择文件并跳到发送页；设置页新增玻璃强度调节。Android 12+ 使用真实背景模糊，Android 13+ 启用折射与高光，旧版本自动退回半透明玻璃。连接/配对、文件与文本收发、历史、前台服务通知和本地更新继续使用原生实现。下文 3.1.1 的 WebView 细节为历史记录，与 4.1 源码冲突时以 `nativeui/` 和 README 为准。
 
 ## 现在有 APK 了
 
@@ -18,13 +18,13 @@ Aster 4.1.0 的 Android 端是一个**原生 Kotlin + Jetpack Compose** 应用�
 | 扫码 | ZXing embedded（`com.journeyapps:zxing-android-embedded:4.3.0`） |
 | release 签名 | `aster-release.jks`，与 2.0 相同证书，可直接覆盖安装 |
 | 构建验证 | 4.1.0：`assembleRelease` 构建成功、`aapt dump badging` 与 `apksigner verify` 通过、校验 SHA-256；4.0 时曾通过 33 个 JVM 单元测试、Android lint、桌面端 14 项 e2e |
-| 真机验证 | 3.x/4.0 已在 Xiaomi 17 Pro Max（2509FPN0BC，Android 17）实测连接/配对、系统分享、后台上传、通知栏进度与返回 App 不中断；**4.1.0 本次环境无真机/模拟器，AndroidLiquidGlass 控件与折射强度尚未做真机运行时回归** |
+| 真机验证 | 3.x/4.0 已在 Xiaomi 17 Pro Max（2509FPN0BC，Android 17）实测连接/配对、系统分享、后台上传、通知栏进度与返回 App 不中断；**4.1.0 本环境无真机/模拟器，按约定暂不做真机运行时回归，待后续通知再测** |
 
 ### 交付物
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|
-| [`android/app/build/outputs/apk/release/app-release.apk`](../android/app/build/outputs/apk/release/app-release.apk) | 12,871,733 B（12.3 MiB） | `55828E9B05A89E9D4AF2F9182FD9487A1096101E45D0BBF67A90D9D15489C056` |
+| [`android/app/build/outputs/apk/release/app-release.apk`](../android/app/build/outputs/apk/release/app-release.apk) | 12,871,733 B（12.3 MiB） | `F316ACB01FC6F27D179FCC338705B1315EF941883AD7B31B9109C411A52100E6` |
 
 - 交付的 release 使用项目 keystore，与 2.0 正式版同一证书，可直接覆盖安装。
 - release 没有启用 R8 混淆（`isMinifyEnabled = false`），目的是降低运行时风险；4.1 因引入 AndroidLiquidGlass 与 Compose 玻璃效果，APK 体积为 12.3 MiB。
@@ -50,6 +50,7 @@ Aster 4.1.0 的 Android 端是一个**原生 Kotlin + Jetpack Compose** 应用�
 
 ## 本次构建的变更
 
+- **底部导航重做（4.1 收尾）**：`MainScaffold` 改 `Box` 布局，页面内容整层 `layerBackdrop` 作为采样源；`FloatingBottomNav` 改为 5 槽（发送 / 接收 / 快捷「+」/ 历史 / 设置），选中或拖动时出现约 1.5~2 槽宽的玻璃放大镜，内部重绘一份按镜片中心放大的导航图标与文字，叠加色散、亮边和内阴影；左下角玻璃水滴把手随镜片移动、松手吸附到最近 tab；整条胶囊和镜片都把页面内容与背景合成后实时模糊、折射。中间「+」打开系统文件多选，选中后跳转发送页并加入待发送列表。
 - **启动停留连接页**：3.0 起启动不再自动调起扫码，也不自动加载上次网页；只预填上次地址，点「扫码」或「连接」才继续。
 - **扫码按钮图标对齐**：从 `Button` 的 `drawableStart` 改为独立的 `ImageView + TextView` 水平布局，图标 20dp、文本 `includeFontPadding=false`，图标与文字垂直居中。
 - **适配新版网页的自动下载**：网页点「接收」后会连续触发多个 `<a download>`；HTTP 仍走 `DownloadManager`，HTTPS 自签名改为前台服务队列逐个下载，避免多文件时只保存第一个或互相中断。

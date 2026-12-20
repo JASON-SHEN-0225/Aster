@@ -1,5 +1,8 @@
 package com.aster.app.nativeui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,11 +21,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.aster.app.nativeui.NativeTab
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.highlight.Highlight
 
 @Composable
@@ -44,46 +54,71 @@ fun MainScaffold(
             onTab(NativeTab.Receive)
         }
     }
-    Column(
+    val pageBackdrop = rememberLayerBackdrop()
+    var quickUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var quickTick by remember { mutableIntStateOf(0) }
+    val quickPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            quickUris = uris
+            quickTick += 1
+            onTab(NativeTab.Send)
+        }
+    }
+    Box(
         Modifier
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        if (state.phase != ConnectionPhase.CONNECTED) {
-            ConnectionStrip(state = state, onRetry = { repo.retryConnection() })
-        }
-        Box(Modifier.weight(1f)) {
-            Crossfade(targetState = tab, label = "tab") { current ->
-                when (current) {
-                    NativeTab.Send -> SendScreen(
-                        repo = repo,
-                        state = state,
-                        tasks = tasks,
-                        shareTick = shareTick,
-                    )
-                    NativeTab.Receive -> ReceiveScreen(repo = repo, state = state, tasks = tasks)
-                    NativeTab.History -> HistoryScreen(
-                        state = state,
-                        onDelete = repo::deleteHistory,
-                        onClear = repo::clearHistory,
-                    )
-                    NativeTab.Settings -> SettingsScreen(
-                        repo = repo,
-                        state = state,
-                        themeMode = themeMode,
-                        onThemeChange = onThemeChange,
-                        glassStrength = glassStrength,
-                        onGlassStrengthChange = onGlassStrengthChange,
-                        onGoSend = onGoSend,
-                    )
+        // 页面内容整层录制成 backdrop，底部悬浮导航直接采样并折射滚动到它下面的卡片、文字和封面。
+        Column(
+            Modifier
+                .fillMaxSize()
+                .layerBackdrop(pageBackdrop),
+        ) {
+            if (state.phase != ConnectionPhase.CONNECTED) {
+                ConnectionStrip(state = state, onRetry = { repo.retryConnection() })
+            }
+            Box(Modifier.weight(1f)) {
+                Crossfade(targetState = tab, label = "tab") { current ->
+                    when (current) {
+                        NativeTab.Send -> SendScreen(
+                            repo = repo,
+                            state = state,
+                            tasks = tasks,
+                            shareTick = shareTick,
+                            quickUris = quickUris,
+                            quickTick = quickTick,
+                            onQuickConsumed = { quickUris = emptyList() },
+                        )
+                        NativeTab.Receive -> ReceiveScreen(repo = repo, state = state, tasks = tasks)
+                        NativeTab.History -> HistoryScreen(
+                            state = state,
+                            onDelete = repo::deleteHistory,
+                            onClear = repo::clearHistory,
+                        )
+                        NativeTab.Settings -> SettingsScreen(
+                            repo = repo,
+                            state = state,
+                            themeMode = themeMode,
+                            onThemeChange = onThemeChange,
+                            glassStrength = glassStrength,
+                            onGlassStrengthChange = onGlassStrengthChange,
+                            onGoSend = onGoSend,
+                        )
+                    }
                 }
             }
         }
         FloatingBottomNav(
+            modifier = Modifier.align(Alignment.BottomCenter),
             current = tab,
             onSelect = onTab,
             activeTransfers = tasks.count { it.isActive } +
                 (state.server?.transfers?.count { it.isActive } ?: 0),
+            onQuickSend = { quickPicker.launch(arrayOf("*/*")) },
+            pageBackdrop = pageBackdrop,
         )
     }
 }
