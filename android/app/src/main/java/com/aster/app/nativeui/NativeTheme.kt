@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
@@ -392,8 +393,8 @@ fun GlassCard(
             shape = shape,
             surface = if (strong) colors.cardStrong else colors.card,
             blur = 10.dp,
-            refractionHeight = 12.dp,
-            refractionAmount = 18.dp,
+            refractionHeight = 16.dp,
+            refractionAmount = 24.dp,
             highlight = { Highlight.Ambient },
             shadow = {
                 Shadow(
@@ -418,6 +419,8 @@ fun InkButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
+    leadingIcon: ImageVector? = null,
+    flightKey: Long = 0L,
     onClick: () -> Unit,
 ) {
     LiquidGlassButton(
@@ -429,6 +432,8 @@ fun InkButton(
         loading = loading,
         height = 54.dp,
         horizontalPadding = 26.dp,
+        leadingIcon = leadingIcon,
+        flightKey = flightKey,
     )
 }
 

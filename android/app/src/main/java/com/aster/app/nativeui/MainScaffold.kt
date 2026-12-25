@@ -3,7 +3,16 @@ package com.aster.app.nativeui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import com.aster.app.nativeui.NativeTab
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -81,7 +93,36 @@ fun MainScaffold(
                 ConnectionStrip(state = state, onRetry = { repo.retryConnection() })
             }
             Box(Modifier.weight(1f)) {
-                Crossfade(targetState = tab, label = "tab") { current ->
+                AnimatedContent(
+                    targetState = tab,
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                        val pageOrigin = TransformOrigin(0.5f, 0.62f)
+                        (
+                            slideInHorizontally(
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
+                                initialOffsetX = { fullWidth -> direction * fullWidth / 5 },
+                            ) + fadeIn(tween(durationMillis = 220)) +
+                                scaleIn(
+                                    initialScale = 0.95f,
+                                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                                    transformOrigin = pageOrigin,
+                                )
+                        ) togetherWith (
+                            slideOutHorizontally(
+                                animationSpec = tween(durationMillis = 210),
+                                targetOffsetX = { fullWidth -> -direction * fullWidth / 8 },
+                            ) + fadeOut(tween(durationMillis = 160)) +
+                                scaleOut(
+                                    targetScale = 0.975f,
+                                    animationSpec = tween(durationMillis = 210),
+                                    transformOrigin = pageOrigin,
+                                )
+                        )
+                    },
+                    label = "tab",
+                ) { current ->
                     when (current) {
                         NativeTab.Send -> SendScreen(
                             repo = repo,

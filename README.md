@@ -1,4 +1,4 @@
-# Aster · 星流 4.1
+# Aster · 星流 4.1.1
 
 **局域网文件流转，快而克制。**
 
@@ -13,13 +13,13 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 
 ## 下载
 
-构建产物体积较大，**不提交到仓库**（已写入 [`.gitignore`](.gitignore)），统一发布在 [Releases](https://github.com/JASON-SHEN-0225/Aster/releases/latest)：
+构建产物体积较大，**不提交到仓库**（已写入 [`.gitignore`](.gitignore)），统一发布在[官网下载页](https://asterdrop.cn/download.html)与 [Releases](https://github.com/JASON-SHEN-0225/Aster/releases)：
 
 | 文件 | 说明 |
 |---|---|
-| `Aster-Setup-4.1.0.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
+| `Aster-Setup-4.1.1.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
 | `Aster.exe` | 免安装桌面端 |
-| `Aster-4.1.0-release.apk` | Android APK |
+| `Aster-4.1.1-release.apk` | Android APK |
 | `SHA256SUMS.txt` | 下载校验值 |
 
 从源码运行或自行打包见 [开发与构建](#开发与构建)。
@@ -35,8 +35,10 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 - 实时速度、进度、平均速度、历史
 - 浅色 / 深色主题、托盘、开机自启
 - 手机网页 + 原生 APK：air / ink / jade 视觉，浮动玻璃导航
-- 桌面端无边框圆角窗口，Windows 11 亚克力（DWM）液态玻璃材质，底部居中胶囊导航与独立「设备」页
-- Android 端基于 AndroidLiquidGlass 的液态玻璃按钮、滑块、分段控件与底部胶囊导航，底部导航加入可拖动的液态玻璃放大镜、色散亮边与水滴把手，中间新增「+」快捷发送文件，玻璃强度可调
+- 桌面端无边框圆角窗口，Windows 11 亚克力（DWM）液态玻璃材质，底部居中胶囊导航（发送 / 传输 / 历史 / 设置），首页直接提供「连接手机」二维码与地址卡片
+- 桌面端 4.1.1 借鉴 ui-moments 的细腻触感动效：底部玻璃胶囊导航带渐变选中指示器与弹簧按压回弹，主题开关改为圆形墨色扩张 + 果冻滑块，页面切换弹性滑入，复制按钮有绿色「已复制」反馈；历史表头与窗口控制按钮保持高对比与清晰尺寸
+- Android 端基于 AndroidLiquidGlass（backdrop）的真实采样液态玻璃：按钮、分段控件、滑块与底部胶囊导航；底部导航采用官方 LiquidBottomTabs 风格选中指示器，触碰即展开放大镜（按下瞬间直接弹出，不等长按），点击/拖动吸附并带弹簧回弹
+- Android 端「+」快捷发送文件、更强的滑块/开关环绕式色散折射光，快捷加号区域在手指滑过时正常显示放大加号与折射；按钮、分段控件、滑块与页面切换均带弹簧/拉伸/飞入动效；设置页可调玻璃强度并实时预览
 - 原生 Android APK：系统分享/微信“用其他应用打开”直接加入待发送队列
 - APK 设备命名（系统名优先，可改名），网页端显示“网页端设备#随机编号”
 - 电脑端右上角深浅色滑块，一键切换
@@ -56,9 +58,9 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 |---|---|
 | ![手机设置](docs/screenshots/mobile-settings.png) | ![接收](docs/screenshots/mobile-offer.png) |
 
-### 4.1 液态玻璃
+### 4.1.1 液态玻璃动效
 
-桌面端使用无边框圆角窗口、DWM 亚克力背景与自绘高光，导航改为底部居中胶囊；Android 端在 air / ink / jade 设计语言上接入 AndroidLiquidGlass，实现可调强度的按钮、滑块、分段控件与底部导航玻璃效果，并参考酷安底部栏补齐会跟随拖动的液态玻璃放大镜、色散/亮边、水滴把手与「+」快捷发送文件；截图见 `docs/screenshots/`。
+桌面端使用无边框圆角窗口、DWM 亚克力背景与自绘高光，导航为底部居中胶囊；4.1.1 新增弹簧指示器、果冻主题开关、弹性页面切换与复制成功反馈。Android 端基于 AndroidLiquidGlass 的 backdrop 方案实现真实背景采样、透镜折射、色散与动态高光，底部导航采用官方 LiquidBottomTabs 风格指示器，触碰即展开放大镜，带可拖动吸附的选中指示器与「+」快捷发送；滑块与开关四周出现更强的 iOS 同款环绕式色散折射光，按钮/分段/滑块与页面切换均有弹簧动效。截图见 `docs/screenshots/`。
 
 ## 仓库结构
 
@@ -88,7 +90,7 @@ Aster/
 
 ### 安装
 
-从 [Releases](https://github.com/JASON-SHEN-0225/Aster/releases/latest) 下载 `Aster-Setup-4.1.0.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
+从[官网下载页](https://asterdrop.cn/download.html)或 OSS `releases/` 下载 `Aster-Setup-4.1.1.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
 
 - 安装到 `C:\Program Files\Aster`
 - 添加 Windows 防火墙规则：TCP 47820/47821、UDP 47820
@@ -101,7 +103,7 @@ Aster/
 ### 连接手机
 
 1. 手机和电脑连同一个 Wi-Fi。
-2. 打开 GUI，进入底部导航的「设备」页，点「显示二维码」。
+2. 打开 GUI，在首页中部的「连接手机」卡片点「显示二维码」（也可直接点「打开网页」）。
 3. 手机扫码，或访问 `http://电脑IP:47820/?pair=配对码`。
 4. 首次进入自动配对；HTTPS 需要接受自签名证书。
 5. Android 原生 APK 首次启动停在连接页；扫码或输入地址 + 配对码连接。桌面端更新 exe 后不需要重装 APK，重新扫码即可。
@@ -156,7 +158,7 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 - 安装包脚本在 `installer\`，产物写入 `installer\dist\`（不提交）
 - APK 构建与已知限制见 [`docs/ANDROID.md`](docs/ANDROID.md)；release 签名读取 `android/keystore.properties`（不提交，模板见 [`android/keystore.properties.example`](android/keystore.properties.example)）
 - 测试：`python -m unittest tests.test_e2e -v`（14 个端到端用例，约 25 秒）
-- 3.x WebView APK 曾在 Xiaomi 17 Pro Max / Android 17 实测 2 GB 后台上传；4.1 原生 APK 尚未做真机回归
+- 3.x WebView APK 曾在 Xiaomi 17 Pro Max / Android 17 实测 2 GB 后台上传；4.1.1 原生 APK 尚未做真机回归
 - 本机有系统代理时先设置 `$env:NO_PROXY="127.0.0.1,localhost"`，否则网页用例会走代理超时
 - GitHub Actions 会在 Windows 上运行同一套测试，并检查官网的 i18n 与静态资源引用
 
@@ -167,9 +169,9 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 - APK 为原生 Compose 应用，电脑端 Aster 必须运行
 - APK 启动停在连接页，不自动扫码；扫码按钮可随时调用相机
 - HTTPS 为自签名证书，首次需手动接受
-- 4.1 桌面端为 DWM 亚克力 + 自绘液态玻璃；Windows 10 或系统不支持时退化为半透明玻璃样式
+- 4.1.1 桌面端为 DWM 亚克力 + 自绘液态玻璃；Windows 10 或系统不支持时退化为半透明玻璃样式
 - 原生 APK 的后台传输依赖前台服务；不同厂商省电策略仍可能影响长时间传输
-- 4.1 原生 APK 已完成编译与签名（本轮改版后的 4.1.0 APK 已覆盖更新，SHA-256 见下）；按约定暂未做真机测试，真机回归待后续通知
+- 4.1.1 原生 APK 已完成编译与签名（versionName 4.1.1 / versionCode 40102，SHA-256 见 `docs/ANDROID.md`；本次覆盖 4.0.1 与更早 4.1.0 的发布文件）；按约定暂未做真机测试，真机回归待后续通知
 
 ## 作者
 

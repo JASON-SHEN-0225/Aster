@@ -2,7 +2,10 @@ package com.aster.app.nativeui
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,6 +54,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,11 +67,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -140,7 +147,8 @@ fun Modifier.liquidGlass(
         backdrop = backdrop ?: host,
         shape = { shape },
         effects = {
-            val k = 0.45f + 1.1f * tuning.strength
+            // 更强的边缘折射：默认 75% 时约 1.64x，让按钮 / 卡片 / 胶囊四周都能看到明显液体弯折与色散。
+            val k = 0.55f + 1.45f * tuning.strength
             if (vibrancy) vibrancy()
             if (blur > 0.dp) blur(blur.toPx() * k)
             if (refractionHeight > 0.dp && refractionAmount > 0.dp) {
@@ -176,16 +184,46 @@ fun LiquidGlassButton(
     height: Dp = 52.dp,
     horizontalPadding: Dp = 26.dp,
     leadingIcon: ImageVector? = null,
+    flightKey: Long = 0L,
 ) {
     val colors = AsterTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val active = enabled && !loading
     val scale by animateFloatAsState(
-        targetValue = if (pressed && active) 0.95f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 620f),
+        targetValue = if (pressed && active) 0.93f else 1f,
+        animationSpec = spring(dampingRatio = 0.48f, stiffness = 720f),
         label = "glassButtonScale",
     )
+    // 参考 ui-moments Ink Switch / Leaf Tabs 的果冻挤压：按下瞬间横向略撑、纵向略压，松手过冲回弹。
+    val stretch by animateFloatAsState(
+        targetValue = if (pressed && active) 1.055f else 1f,
+        animationSpec = spring(dampingRatio = 0.42f, stiffness = 640f),
+        label = "glassButtonStretch",
+    )
+    // 参考 ui-moments Paper Plane：发送按钮点击时图标先飞出，再从左侧回弹入位。
+    val plane = remember { Animatable(1f) }
+    var flying by remember { mutableStateOf(false) }
+    LaunchedEffect(flightKey) {
+        if (flightKey > 0L) {
+            flying = true
+            plane.snapTo(0f)
+            plane.animateTo(1f, tween(durationMillis = 760, easing = FastOutSlowInEasing))
+            flying = false
+        }
+    }
+    val planeT = plane.value
+    val planePhase = when {
+        !flying -> 2
+        planeT < 0.5f -> 0
+        planeT > 0.68f -> 1
+        else -> 2
+    }
+    val planeK = when (planePhase) {
+        0 -> planeT / 0.5f
+        1 -> ((planeT - 0.68f) / 0.32f).coerceIn(0f, 1f)
+        else -> 1f
+    }
     val surface = when (style) {
         GlassButtonStyle.Primary -> colors.primaryButton.copy(
             alpha = when {
@@ -205,8 +243,8 @@ fun LiquidGlassButton(
         modifier
             .height(height)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = scale * stretch
+                scaleY = scale / stretch
             }
             .liquidGlass(
                 shape = GlassCapsule,
@@ -245,7 +283,30 @@ fun LiquidGlassButton(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (leadingIcon != null) {
-                    Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp), tint = contentColor)
+                    Icon(
+                        leadingIcon,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .graphicsLayer {
+                                if (planePhase == 0) {
+                                    translationX = 46.dp.toPx() * planeK
+                                    translationY = -30.dp.toPx() * planeK
+                                    rotationZ = -18f * planeK
+                                    scaleX = 1f - 0.35f * planeK
+                                    scaleY = 1f - 0.35f * planeK
+                                    alpha = 1f - planeK
+                                } else if (planePhase == 1) {
+                                    translationX = -26.dp.toPx() * (1f - planeK)
+                                    translationY = 10.dp.toPx() * (1f - planeK)
+                                    rotationZ = 12f * (1f - planeK)
+                                    alpha = planeK
+                                    scaleX = 0.8f + 0.2f * planeK
+                                    scaleY = 0.8f + 0.2f * planeK
+                                }
+                            },
+                        tint = contentColor,
+                    )
                 }
                 Text(
                     text = text,
@@ -277,15 +338,20 @@ fun LiquidGlassIconButton(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = 600f),
+        animationSpec = spring(dampingRatio = 0.46f, stiffness = 640f),
         label = "glassIconScale",
+    )
+    val stretch by animateFloatAsState(
+        targetValue = if (pressed && enabled) 1.06f else 1f,
+        animationSpec = spring(dampingRatio = 0.42f, stiffness = 600f),
+        label = "glassIconStretch",
     )
     Box(
         modifier
             .size(size)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = scale * stretch
+                scaleY = scale / stretch
             }
             .liquidGlass(
                 shape = CircleShape,
@@ -355,12 +421,17 @@ fun <T> LiquidGlassSegmented(
     val scope = rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
+    val thumbStretch by animateFloatAsState(
+        targetValue = if (dragging) 1.05f else 1f,
+        animationSpec = spring(dampingRatio = 0.48f, stiffness = 520f),
+        label = "segThumbStretch",
+    )
     val latestOnSelect by rememberUpdatedState(onSelect)
     LaunchedEffect(selectedIndex, dragging) {
         if (!dragging) {
             thumbIndex.animateTo(
                 targetValue = selectedIndex.toFloat(),
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                animationSpec = spring(dampingRatio = 0.58f, stiffness = 430f),
             )
         }
     }
@@ -409,9 +480,9 @@ fun <T> LiquidGlassSegmented(
                 .liquidGlass(
                     shape = GlassCapsule,
                     surface = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.42f),
-                    blur = 8.dp,
-                    refractionHeight = 16.dp,
-                    refractionAmount = 24.dp,
+                    blur = 10.dp,
+                    refractionHeight = 20.dp,
+                    refractionAmount = 30.dp,
                     shadow = null,
                     highlight = { Highlight.Ambient },
                 ),
@@ -421,7 +492,9 @@ fun <T> LiquidGlassSegmented(
             modifier = Modifier
                 .padding(horizontal = 4.dp)
                 .graphicsLayer {
-                    translationX = (if (dragging) dragValue else thumbIndex.value) * segmentPx
+                    translationX = (if (dragging) dragValue else thumbIndex.value) * segmentPx -
+                        (thumbStretch - 1f) * segmentPx * 0.5f
+                    scaleX = thumbStretch
                 }
                 .width(with(density) { (segmentPx - 0f).coerceAtLeast(1f).toDp() })
                 .fillMaxHeight()
@@ -429,9 +502,10 @@ fun <T> LiquidGlassSegmented(
                 .liquidGlass(
                     shape = GlassCapsule,
                     surface = if (colors.isDark) Color.White.copy(alpha = 0.18f) else colors.jade.copy(alpha = 0.20f),
-                    blur = 2.dp,
-                    refractionHeight = 12.dp,
-                    refractionAmount = 20.dp,
+                    blur = 3.dp,
+                    refractionHeight = 16.dp,
+                    refractionAmount = 28.dp,
+                    chromaticAberration = true,
                     highlight = { Highlight.Default },
                     shadow = {
                         Shadow(
@@ -448,8 +522,18 @@ fun <T> LiquidGlassSegmented(
             modifier = Modifier.fillMaxSize().padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val highlightIndex = if (dragging) {
+                dragValue.roundToInt().coerceIn(0, options.size - 1)
+            } else {
+                selectedIndex
+            }
             options.forEachIndexed { index, option ->
-                val isSelected = index == selectedIndex
+                val isSelected = index == highlightIndex
+                val labelScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1f else 0.94f,
+                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 560f),
+                    label = "segLabelScale",
+                )
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -465,6 +549,10 @@ fun <T> LiquidGlassSegmented(
                 ) {
                     Text(
                         text = label(option),
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = labelScale
+                            scaleY = labelScale
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (isSelected) colors.textPrimary else colors.textSecondary,
@@ -512,8 +600,9 @@ private fun GlassTrack(
                         shape = GlassCapsule,
                         surface = if (colors.isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.46f),
                         blur = 8.dp,
-                        refractionHeight = 12.dp,
-                        refractionAmount = 18.dp,
+                        refractionHeight = 16.dp,
+                        refractionAmount = 26.dp,
+                        chromaticAberration = true,
                         highlight = { Highlight.Default },
                         shadow = {
                             Shadow(
@@ -556,8 +645,8 @@ private fun GlassTrack(
                     shape = CircleShape,
                     surface = if (colors.isDark) Color.White.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.88f),
                     blur = 1.dp,
-                    refractionHeight = 9.dp,
-                    refractionAmount = 15.dp,
+                    refractionHeight = 12.dp,
+                    refractionAmount = 22.dp,
                     chromaticAberration = true,
                     highlight = { Highlight.Default },
                     shadow = {
@@ -585,7 +674,7 @@ fun LiquidGlassProgress(
     val target = progress.coerceIn(0f, 1f)
     val animated by animateFloatAsState(
         targetValue = target,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 520f),
         label = "glassProgress",
     )
     GlassTrack(
@@ -606,29 +695,52 @@ fun LiquidGlassSlider(
     modifier: Modifier = Modifier,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
 ) {
+    val colors = AsterTheme.colors
+    val host = LocalGlassBackdrop.current
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
     val animated by animateFloatAsState(
         targetValue = fraction,
-        animationSpec = spring(dampingRatio = 0.9f, stiffness = 600f),
+        animationSpec = spring(dampingRatio = 0.84f, stiffness = 760f),
         label = "glassSlider",
     )
     var pressed by remember { mutableStateOf(false) }
+    // 手指按住时完全跟手，松手后再由弹簧补齐视觉位置。
+    val shown = if (pressed) fraction else animated
+    val press by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 900f, visibilityThreshold = 0.001f),
+        label = "glassSliderPress",
+    )
     val thumbScale by animateFloatAsState(
-        targetValue = if (pressed) 1.22f else 1f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = 700f),
+        targetValue = if (pressed) 1.34f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 700f),
         label = "glassSliderThumb",
     )
     val latest by rememberUpdatedState(onValueChange)
+    val trackBackdrop = rememberLayerBackdrop()
+    // 与官方 LiquidSlider 一致：按下时把滑轨层纵向展开并合入 backdrop，玻璃滑块采样到轨道和页面，
+    // 再由 lens(chromaticAberration = true) 在四周折射出 iOS 同款色散光边。
+    val trackSample = rememberBackdrop(trackBackdrop) { drawBackdrop ->
+        scale(
+            scaleX = 0.68f + 0.32f * press,
+            scaleY = 0.74f + 0.26f * press,
+        ) { drawBackdrop() }
+    }
+    val sliderBackdrop: Backdrop? = if (host != null) {
+        rememberCombinedBackdrop(host, trackSample)
+    } else {
+        trackSample
+    }
     val touchModifier = Modifier
-        .height(44.dp)
+        .height(48.dp)
         .pointerInput(valueRange) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 pressed = true
                 try {
                     val width = size.width.toFloat().coerceAtLeast(1f)
-                    val thumbPx = 26.dp.toPx()
+                    val thumbPx = 40.dp.toPx()
                     fun update(x: Float) {
                         val usable = (width - thumbPx).coerceAtLeast(1f)
                         val f = ((x - thumbPx / 2f) / usable).coerceIn(0f, 1f)
@@ -644,11 +756,93 @@ fun LiquidGlassSlider(
                 }
             }
         }
-    GlassTrack(
-        fraction = animated,
-        modifier = modifier.then(touchModifier),
-        trackHeight = 14.dp,
-        thumbSize = 26.dp,
-        thumbScale = thumbScale,
-    )
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(touchModifier),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val thumbWidth = 40.dp
+        val thumbHeight = 24.dp
+        val travel = (maxWidth - thumbWidth).coerceAtLeast(0.dp)
+        val trackColor = if (colors.isDark) {
+            Color(0xFF787880).copy(alpha = 0.34f)
+        } else {
+            Color(0xFF787878).copy(alpha = 0.20f)
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(GlassCapsule)
+                .layerBackdrop(trackBackdrop)
+                .background(trackColor),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(shown.coerceIn(0.0001f, 1f))
+                    .clip(GlassCapsule)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(colors.jade.copy(alpha = 0.82f), colors.jade),
+                        ),
+                    ),
+            )
+        }
+        val thumbGlass = if (sliderBackdrop != null) {
+            Modifier.drawBackdrop(
+                backdrop = sliderBackdrop,
+                shape = { GlassCapsule },
+                effects = {
+                    blur(8.dp.toPx() * (1f - 0.85f * press))
+                    lens(
+                        // 静止时也保留一圈可见的折射 / 色散光边，触摸后迅速增强并随滑块移动。
+                        refractionHeight = (12.dp.toPx() + 10.dp.toPx() * press),
+                        refractionAmount = (18.dp.toPx() + 14.dp.toPx() * press),
+                        chromaticAberration = true,
+                    )
+                },
+                highlight = {
+                    Highlight.Ambient.copy(
+                        width = Highlight.Ambient.width / 1.55f,
+                        blurRadius = Highlight.Ambient.blurRadius / 1.55f,
+                        alpha = 0.5f + 0.5f * press,
+                    )
+                },
+                shadow = {
+                    Shadow(
+                        radius = 5.dp,
+                        color = Color.Black.copy(alpha = 0.10f),
+                    )
+                },
+                innerShadow = {
+                    InnerShadow(
+                        radius = 2.dp + 3.5.dp * press,
+                        alpha = 0.35f + 0.5f * press,
+                    )
+                },
+                layerBlock = {
+                    // 参考 Notch Slider：按下时中间凸起、滑钮横向变宽并略微压扁，松手弹回。
+                    scaleX = thumbScale * (1f + 0.12f * press)
+                    scaleY = thumbScale * (1f - 0.05f * press)
+                },
+                onDrawSurface = {
+                    drawRect(
+                        Color.White.copy(alpha = 0.88f * (1f - press) + 0.16f * press),
+                    )
+                },
+            )
+        } else {
+            Modifier
+                .clip(GlassCapsule)
+                .background(Color.White.copy(alpha = 0.90f))
+        }
+        Box(
+            Modifier
+                .offset { IntOffset((travel.toPx() * shown).roundToInt(), 0) }
+                .size(thumbWidth, thumbHeight)
+                .then(thumbGlass),
+        )
+    }
 }

@@ -39,6 +39,11 @@ LIGHT = {
     "danger_soft": "#FCEFE8",
     "success": "#1A9E6F",
     "shadow": "rgba(17, 17, 20, 0.12)",
+    "table_bg": "#F8FAFC",
+    "table_alt": "#F1F5F9",
+    "table_header": "#E4EBF3",
+    "table_header_text": "#4B5563",
+    "table_border": "#DCE4EE",
 }
 
 DARK = {
@@ -70,6 +75,11 @@ DARK = {
     "danger_soft": "#3A1D16",
     "success": "#58C79E",
     "shadow": "rgba(0, 0, 0, 0.55)",
+    "table_bg": "#14171D",
+    "table_alt": "#1A1E26",
+    "table_header": "#222936",
+    "table_header_text": "#BCC5D2",
+    "table_border": "#2C3442",
 }
 
 
@@ -244,6 +254,13 @@ def build_qss(theme: str) -> str:
     QPushButton#Ghost:pressed {{
         background: {p['border']};
         border-color: {p['border_strong']};
+    }}
+    QPushButton#Ghost[copied="true"],
+    QPushButton#Ghost[copied="true"]:hover,
+    QPushButton#Ghost[copied="true"]:focus {{
+        background: {p['mint_soft']};
+        border-color: {p['mint']};
+        color: {p['mint']};
     }}
     QPushButton#Soft {{
         background: {p['accent_soft']};
@@ -516,22 +533,44 @@ def build_qss(theme: str) -> str:
         height: 0;
     }}
     QTableWidget {{
-        background: {p['card']};
-        alternate-background-color: {p['card_alt']};
-        border: 1px solid {p['border']};
-        border-radius: 12px;
-        gridline-color: {p['border']};
+        background-color: {p['table_bg']};
+        alternate-background-color: {p['table_alt']};
+        color: {p['text']};
+        border: 1px solid {p['table_border']};
+        border-radius: 14px;
+        gridline-color: transparent;
         selection-background-color: {p['accent_soft']};
         selection-color: {p['text']};
+        outline: 0;
+    }}
+    QTableWidget::item {{
+        padding: 7px 10px;
+        border-bottom: 1px solid {p['table_border']};
+    }}
+    QTableWidget::item:selected {{
+        background: {p['accent_soft']};
+        color: {p['text']};
+    }}
+    QHeaderView {{
+        background-color: {p['table_header']};
+        border: 0;
     }}
     QHeaderView::section {{
-        background: {p['card_alt']};
-        color: {p['text3']};
+        background-color: {p['table_header']};
+        color: {p['table_header_text']};
         border: 0;
-        border-bottom: 1px solid {p['border']};
-        padding: 7px;
+        border-bottom: 1px solid {p['table_border']};
+        padding: 9px 10px;
         font-size: 12.5px;
         font-weight: 650;
+    }}
+    QHeaderView::section:hover {{
+        background-color: {p['table_header']};
+        color: {p['table_header_text']};
+    }}
+    QTableCornerButton::section {{
+        background-color: {p['table_header']};
+        border: 0;
     }}
     QMenu {{
         background: {p['card']};

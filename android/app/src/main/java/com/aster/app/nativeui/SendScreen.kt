@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -94,6 +95,7 @@ fun SendScreen(
     var folderLoading by remember { androidx.compose.runtime.mutableStateOf(false) }
     var message by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var flight by remember { androidx.compose.runtime.mutableStateOf<SuckFlight?>(null) }
+    var sendPulse by remember { androidx.compose.runtime.mutableStateOf(0L) }
 
     fun addAttachments(incoming: List<SendAttachment>) {
         val existing = attachments.map { it.key }.toSet()
@@ -185,6 +187,7 @@ fun SendScreen(
     fun startSend() {
         if (sending) return
         if (attachments.isEmpty() && text.isBlank()) return
+        sendPulse += 1L
         val selected = attachments.toList()
         if (selected.isNotEmpty()) {
             flight = SuckFlight(
@@ -357,6 +360,8 @@ fun SendScreen(
             modifier = Modifier.fillMaxWidth(),
             enabled = attachments.isNotEmpty() || text.isNotBlank(),
             loading = sending,
+            leadingIcon = Icons.Rounded.Send,
+            flightKey = sendPulse,
             onClick = { startSend() },
         )
         Spacer(Modifier.height(8.dp))
