@@ -257,8 +257,9 @@ fun FloatingBottomNav(
     val scaleXSpec = spring<Float>(dampingRatio = 0.62f, stiffness = 520f, visibilityThreshold = 0.001f)
     val scaleYSpec = spring<Float>(dampingRatio = 0.70f, stiffness = 520f, visibilityThreshold = 0.001f)
     val dragFollowSpec = spring<Float>(dampingRatio = 0.74f, stiffness = 540f, visibilityThreshold = 0.001f)
-    val flingSpec = spring<Float>(dampingRatio = 0.58f, stiffness = 380f, visibilityThreshold = 0.002f)
-    val returnSpec = spring<Float>(dampingRatio = 0.74f, stiffness = 420f, visibilityThreshold = 0.002f)
+    // 松手/点按的滑行弹簧：略微过冲后尽快落定，避免约 1 秒才提交页面切换。
+    val flingSpec = spring<Float>(dampingRatio = 0.66f, stiffness = 560f, visibilityThreshold = 0.025f)
+    val returnSpec = spring<Float>(dampingRatio = 0.74f, stiffness = 520f, visibilityThreshold = 0.01f)
     val velocitySpec = spring<Float>(dampingRatio = 0.50f, stiffness = 300f, visibilityThreshold = 0.05f)
     val panelReturnSpec = spring<Float>(dampingRatio = 0.86f, stiffness = 300f, visibilityThreshold = 0.5f)
     val pressedScale = 1.44f
@@ -341,23 +342,28 @@ fun FloatingBottomNav(
         }
     }
 
-    // 松手：把拖动速度注入弹簧（真实惯性滑行），预测落点后吸附最近槽位；到达后才切换页面并缩小。
+    // 松手：立即提交新页面并开始缩小，同时把拖动速度注入弹簧做惯性吸附，
+    // 视觉上不再等待弹簧完全停稳才切换页面（避免松手后约 1 秒的迟滞感）。
     fun finishDrag(follow: Float) {
         val currentNow = latestSelectedSlot
-        val flingVelocity = (velocity.value * 0.58f).coerceIn(-10f, 10f)
+        val flingVelocity = (velocity.value * 0.46f).coerceIn(-6f, 6f)
         // 手指滑动时带一点速度预测：快速甩动会自然落到下一个槽；中间“+”不是选中页，跳过它落到较近一侧。
-        val projected = follow + velocity.value * 0.07f
+        val projected = follow + velocity.value * 0.06f
         var targetSlot = projected.roundToInt().coerceIn(0, NavSlotTab.size - 1)
         if (NavSlotTab.getOrNull(targetSlot) == null) {
             targetSlot = if (projected < 2f) 1 else 3
         }
         val tab = NavSlotTab[targetSlot]
+        if (tab != null && targetSlot != currentNow) latestOnSelect(tab)
         sequenceJob = scope.launch {
             launch { panelOffset.animateTo(0f, panelReturnSpec) }
-            offset.animateTo(targetSlot.toFloat(), flingSpec, initialVelocity = flingVelocity)
-            if (tab != null && targetSlot != latestSelectedSlot) latestOnSelect(tab)
-            gestureActive = false
+            launch {
+                offset.animateTo(targetSlot.toFloat(), flingSpec, initialVelocity = flingVelocity)
+            }
             shrinkLens()
+            snapshotFlow { abs(offset.value - targetSlot.toFloat()) }
+                .first { it < 0.02f }
+            gestureActive = false
         }
     }
 

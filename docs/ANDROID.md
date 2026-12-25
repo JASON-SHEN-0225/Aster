@@ -24,7 +24,7 @@ Aster 4.2.0 的 Android 端是一个**原生 Kotlin + Jetpack Compose** 应用�
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|
-| [`android/app/build/outputs/apk/release/app-release.apk`](../android/app/build/outputs/apk/release/app-release.apk) | 12,904,501 B（12.3 MiB） | `C223A6C0E92A291285B4DA77102592D894259A21D62A0B7C7345E104132A4D2D` |
+| [`android/app/build/outputs/apk/release/app-release.apk`](../android/app/build/outputs/apk/release/app-release.apk) | 12,904,501 B（12.3 MiB） | `5DC3DB6BB8C42C534856994429106DC3271978C79736A42275FA070E99105E7D` |
 
 - 交付的 release 使用项目 keystore，与 2.0 正式版同一证书，可直接覆盖安装。
 - release 没有启用 R8 混淆（`isMinifyEnabled = false`），目的是降低运行时风险；4.2.0 因包含 AndroidLiquidGlass 与 Compose 玻璃效果，APK 体积约 12.3 MiB。

@@ -84,6 +84,11 @@ class TitleBar(QFrame):
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.LeftButton:
+            # 标题栏里的自绘交互控件必须由自己处理按下；即便有事件冒泡也不抢成窗口拖动。
+            child = self.childAt(event.position().toPoint())
+            if child is not None and child.objectName() in ("SchemeSwitch", "ThemeSwitch"):
+                event.accept()
+                return
             win = self.window()
             handle = win.windowHandle()
             if handle is not None and not win.isMaximized() and hasattr(handle, "startSystemMove"):

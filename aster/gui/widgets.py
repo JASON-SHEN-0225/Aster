@@ -115,6 +115,13 @@ class SchemeSwitch(QFrame):
         self.set_prefer(prefer)
         self.changed.emit(prefer)
 
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        # 必须消费按下事件：否则会冒泡到 TitleBar 触发窗口拖动，单击永远收不到 release。
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
         if (
             event.button() == Qt.MouseButton.LeftButton
@@ -122,6 +129,8 @@ class SchemeSwitch(QFrame):
             and self.rect().contains(event.position().toPoint())
         ):
             self._choose(event.position().x() >= self.width() / 2)
+            event.accept()
+            return
         super().mouseReleaseEvent(event)
 
     def paintEvent(self, event) -> None:  # noqa: N802
@@ -427,8 +436,9 @@ class BottomNav(QFrame):
 
     _FOLLOW_K = 185.0
     _FOLLOW_Z = 0.78
-    _FLY_K = 215.0
-    _FLY_Z = 0.56
+    # 鼠标松开后的飞行弹簧：保留轻微惯性过冲，但在到达目标后迅速收口并提交切换。
+    _FLY_K = 460.0
+    _FLY_Z = 0.66
     _PANEL_MAX = 5.0
     _DRAG_THRESHOLD = 6.0
     _EDGE = 20.0
@@ -694,11 +704,12 @@ class BottomNav(QFrame):
                 self._flight_elapsed = 0.0
         elif self._mode in ("flying_tap", "flying_drag"):
             arrived = (
-                abs(self._indicator - self._ind_target) < 0.012
-                and abs(self._ind_vel) < 0.35
-                and self._flight_elapsed > 0.04
+                abs(self._indicator - self._ind_target) < 0.035
+                and abs(self._ind_vel) < 1.6
+                and self._flight_elapsed > 0.06
             )
-            if arrived or self._flight_elapsed > 0.95:
+            # 到达附近就提交：先切页并开始收拢放大态，不再等弹簧完全衰减（旧逻辑近 1 秒）。
+            if arrived or self._flight_elapsed > 0.34:
                 self._finish_flight(commit=True)
         elif self._mode == "flying_external":
             arrived = abs(self._indicator - self._ind_target) < 0.012 and abs(self._ind_vel) < 0.3
@@ -965,6 +976,9 @@ class ThemeSwitch(QFrame):
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.LeftButton:
             self._start_press(1.0, 120, QEasingCurve.Type.OutCubic)
+            # 阻止事件冒泡到可拖动标题栏，保证桌面端鼠标单击即可切换主题。
+            event.accept()
+            return
         super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
@@ -973,6 +987,8 @@ class ThemeSwitch(QFrame):
             if self.rect().contains(event.position().toPoint()):
                 self.set_dark(not self._dark)
                 self.changed.emit(self._dark)
+            event.accept()
+            return
         super().mouseReleaseEvent(event)
 
     def paintEvent(self, event) -> None:  # noqa: N802
