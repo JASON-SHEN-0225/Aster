@@ -11,6 +11,7 @@ from PySide6.QtCore import (
     Property,
     QEvent,
     QEasingCurve,
+    QElapsedTimer,
     QObject,
     QPointF,
     QPropertyAnimation,
@@ -327,6 +328,11 @@ class NavTabButton(QPushButton):
         self._theme = theme
         self.update()
 
+    def set_hover(self, hover: bool) -> None:
+        if self._hover != hover:
+            self._hover = hover
+            self.update()
+
     def set_active_state(self, active: bool, animate: bool = True) -> None:
         self.setChecked(active)
         target = 1.0 if active else 0.0
@@ -415,9 +421,17 @@ class NavTabButton(QPushButton):
 
 
 class BottomNav(QFrame):
-    """底部悬浮胶囊导航：选中指示器弹簧滑动 + 指示器内高光/少量横向拉伸。"""
+    """底部悬浮胶囊导航：拖动跟手 + 松手惯性 + Tab 栏随动 + 点按“放大→滑行→缩小”。"""
 
     pageSelected = Signal(int)
+
+    _FOLLOW_K = 185.0
+    _FOLLOW_Z = 0.78
+    _FLY_K = 215.0
+    _FLY_Z = 0.56
+    _PANEL_MAX = 5.0
+    _DRAG_THRESHOLD = 6.0
+    _EDGE = 20.0
 
     def __init__(
         self,
@@ -429,30 +443,49 @@ class BottomNav(QFrame):
         super().__init__(parent)
         self.setObjectName("NavCapsule")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setMouseTracking(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._theme = theme
         self._index = int(current)
         self._indicator = float(current)
-        self._stretch = 1.0
-        self._indicator_anim = QPropertyAnimation(self, b"indicator", self)
-        self._indicator_anim.setDuration(460)
-        self._indicator_anim.setEasingCurve(QEasingCurve.Type.OutBack)
-        self._stretch_anim = QPropertyAnimation(self, b"stretch", self)
-        self._stretch_anim.setDuration(420)
-        self._stretch_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._stretch_anim.setKeyValueAt(0.0, 1.0)
-        self._stretch_anim.setKeyValueAt(0.32, 1.075)
-        self._stretch_anim.setKeyValueAt(1.0, 1.0)
+        self._ind_target = float(current)
+        self._ind_vel = 0.0
+        self._press = 0.0
+        self._press_target = 0.0
+        self._press_vel = 0.0
+        self._panel_target = 0.0
+        self._panel_shift = 0.0
+        self._panel_vel = 0.0
+        self._mode = "idle"  # idle / pressed / wait_grow / dragging / flying_tap / flying_drag / flying_external
+        self._pending_slot = -1
+        self._gesture_elapsed = 0.0
+        self._flight_elapsed = 0.0
+        self._press_start_x = 0.0
+        self._last_x = 0.0
+        self._drag_accum = 0.0
+        self._press_slot = -1
+        self._hover_index = -1
+        self._preview_index = -1
+        self._clock = QElapsedTimer()
+        self._timer = QTimer(self)
+        self._timer.setInterval(15)
+        self._timer.timeout.connect(self._tick)
+
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(7, 5, 7, 5)
+        layout.setContentsMargins(7 + int(self._EDGE), 5, 7 + int(self._EDGE), 5)
         layout.setSpacing(0)
         self.buttons: list[NavTabButton] = []
         for label, icon_id, page in items:
             btn = NavTabButton(label, icon_id, page, theme, self)
-            btn.clicked.connect(lambda _=False, b=btn: self._on_button(b))
+            # 指针事件统一由胶囊处理：既可点按也可按住拖动，不再被子按钮截断。
+            btn.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
             layout.addWidget(btn)
             self.buttons.append(btn)
         self._apply_current(animate=False)
 
+    # ---- 对外属性 ---------------------------------------------------------
     def _get_indicator(self) -> float:
         return self._indicator
 
@@ -462,51 +495,301 @@ class BottomNav(QFrame):
 
     indicator = Property(float, _get_indicator, _set_indicator)
 
-    def _get_stretch(self) -> float:
-        return self._stretch
+    # ---- 几何与弹簧辅助 ---------------------------------------------------
+    def _centers(self) -> list[float]:
+        return [
+            float(self.mapFromGlobal(btn.mapToGlobal(btn.rect().center())).x())
+            for btn in self.buttons
+        ]
 
-    def _set_stretch(self, value: float) -> None:
-        self._stretch = float(value)
+    def _index_at(self, x: float) -> float:
+        if not self.buttons:
+            return 0.0
+        centers = self._centers()
+        if len(centers) < 2:
+            return 0.0
+        spacing = max(1.0, centers[-1] - centers[0])
+        value = (x - centers[0]) / spacing * (len(centers) - 1)
+        return max(0.0, min(float(len(centers) - 1), value))
+
+    def _slot_at(self, x: float) -> int:
+        if not self.buttons:
+            return 0
+        centers = self._centers()
+        return min(range(len(centers)), key=lambda i: abs(centers[i] - x))
+
+    @staticmethod
+    def _spring_step(x: float, v: float, target: float, k: float, zeta: float, dt: float) -> tuple[float, float]:
+        # 子步积分，保证 15ms 定时器抖动时仍然稳定。
+        steps = max(1, int(dt / 0.004) + 1)
+        h = dt / steps
+        w = math.sqrt(k)
+        c = 2.0 * zeta * w
+        for _ in range(steps):
+            a = -k * (x - target) - c * v
+            v += a * h
+            x += v * h
+        return x, v
+
+    def _start_timer(self) -> None:
+        if not self._timer.isActive():
+            self._clock.restart()
+            self._timer.start()
+
+    def _apply_panel_margins(self) -> None:
+        layout = self.layout()
+        if not isinstance(layout, QHBoxLayout):
+            return
+        shift = int(round(max(-self._panel_max_px(), min(self._panel_max_px(), self._panel_shift))))
+        edge = int(self._EDGE)
+        layout.setContentsMargins(edge + 7 + shift, 5, edge + 7 - shift, 5)
+
+    def _panel_max_px(self) -> float:
+        return 5.0
+
+    def _set_hover(self, index: int) -> None:
+        if index == self._hover_index:
+            return
+        self._hover_index = index
+        for i, btn in enumerate(self.buttons):
+            btn.set_hover(i == index)
+
+    def _clear_hover(self) -> None:
+        self._set_hover(-1)
+
+    # ---- 指针交互 ---------------------------------------------------------
+    def enterEvent(self, event) -> None:  # noqa: N802
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        if self._mode in ("idle", "flying_external"):
+            self._clear_hover()
+        super().leaveEvent(event)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() != Qt.MouseButton.LeftButton or not self.buttons:
+            super().mousePressEvent(event)
+            return
+        x = float(event.position().x())
+        self._press_start_x = x
+        self._last_x = x
+        self._drag_accum = 0.0
+        self._press_slot = self._slot_at(x)
+        self._pending_slot = -1
+        self._set_preview(-1)
+        self._mode = "pressed"
+        self._ind_target = self._indicator  # 新按下会取消上一次滑行，并从当前位置继续
+        self._ind_vel = 0.0
+        self._press_target = 1.0
+        self._gesture_elapsed = 0.0
+        self._flight_elapsed = 0.0
+        self._clear_hover()
+        self._start_timer()
+        event.accept()
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        x = float(event.position().x())
+        if self._mode == "pressed":
+            if abs(x - self._press_start_x) >= self._DRAG_THRESHOLD:
+                self._mode = "dragging"
+                self._last_x = self._press_start_x
+                self._drag_accum = 0.0
+            else:
+                super().mouseMoveEvent(event)
+                return
+        if self._mode == "dragging":
+            dx = x - self._last_x
+            self._last_x = x
+            self._drag_accum = max(-self._PANEL_MAX, min(self._PANEL_MAX, self._drag_accum + dx))
+            self._panel_target = self._drag_accum
+            self._ind_target = self._index_at(x)
+            event.accept()
+            return
+        if self._mode == "idle":
+            self._set_hover(self._slot_at(x))
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mouseReleaseEvent(event)
+            return
+        if self._mode == "pressed":
+            slot = self._press_slot
+            if slot < 0 or slot == self._index:
+                self._mode = "idle"
+                self._press_target = 0.0
+                self._set_preview(-1)
+            else:
+                self._pending_slot = slot
+                self._mode = "wait_grow"
+                self._flight_elapsed = 0.0
+        elif self._mode == "dragging":
+            slot = int(round(max(0.0, min(float(len(self.buttons) - 1), self._ind_target))))
+            self._pending_slot = slot
+            self._ind_target = float(slot)
+            self._mode = "flying_drag"
+            self._flight_elapsed = 0.0
+            self._panel_target = 0.0
+        self._start_timer()
+        event.accept()
+
+    # ---- 物理循环 ---------------------------------------------------------
+    def _tick(self) -> None:
+        dt = self._clock.restart() / 1000.0
+        if dt <= 0.0:
+            dt = 0.016
+        dt = min(dt, 0.04)
+        self._gesture_elapsed += dt
+        self._flight_elapsed += dt
+
+        # 1) 按压放大/缩小弹簧：触摸瞬间快速弹开，落位后用回弹收拢。
+        grow = self._press_target > 0.5
+        k_p, z_p = (950.0, 1.0) if grow else (520.0, 0.64)
+        self._press, self._press_vel = self._spring_step(
+            self._press, self._press_vel, self._press_target, k_p, z_p, dt
+        )
+        self._press = max(0.0, min(1.0, self._press))
+        if grow and self._press >= 0.999:
+            self._press = 1.0
+            self._press_vel = 0.0
+
+        # 2) 指示器弹簧：拖动时柔和跟手，松手/点按时保留速度产生惯性过冲。
+        if self._mode == "dragging":
+            k_i, z_i = self._FOLLOW_K, self._FOLLOW_Z
+        elif self._mode in ("pressed", "wait_grow"):
+            k_i, z_i = 420.0, 1.0
+        elif self._mode in ("flying_tap", "flying_drag"):
+            k_i, z_i = self._FLY_K, self._FLY_Z
+        elif self._mode == "flying_external":
+            k_i, z_i = 220.0, 0.68
+        else:
+            k_i, z_i = 320.0, 0.9
+        self._indicator, self._ind_vel = self._spring_step(
+            self._indicator, self._ind_vel, self._ind_target, k_i, z_i, dt
+        )
+        # 允许在首尾槽位外少量过冲，松手/停下时有可见的惯性回弹；不改变目标槽位。
+        self._indicator = max(-0.08, min(float(len(self.buttons) - 1) + 0.08, self._indicator))
+        # 镜片滑过哪个 Tab，就临时点亮那个 Tab 的图标/文字，保证大镜片覆盖处始终清晰可读。
+        if self._mode in ("dragging", "flying_tap", "flying_drag"):
+            self._set_preview(int(round(self._indicator)))
+
+        # 3) Tab 栏（胶囊内的按钮行）向拖动方向小范围让位，松手回弹。
+        if self._mode == "dragging":
+            k_s, z_s = 420.0, 0.72
+        else:
+            k_s, z_s = 260.0, 0.64
+        self._panel_shift, self._panel_vel = self._spring_step(
+            self._panel_shift, self._panel_vel, self._panel_target, k_s, z_s, dt
+        )
+        self._apply_panel_margins()
+
+        # 4) 状态机推进
+        if self._mode == "wait_grow":
+            if self._press >= 0.90 or self._gesture_elapsed >= 0.15:
+                slot = self._pending_slot
+                if 0 <= slot < len(self.buttons):
+                    self._ind_target = float(slot)
+                    self._ind_vel += 1.8 if slot > self._indicator else -1.8
+                self._mode = "flying_tap"
+                self._flight_elapsed = 0.0
+        elif self._mode in ("flying_tap", "flying_drag"):
+            arrived = (
+                abs(self._indicator - self._ind_target) < 0.012
+                and abs(self._ind_vel) < 0.35
+                and self._flight_elapsed > 0.04
+            )
+            if arrived or self._flight_elapsed > 0.95:
+                self._finish_flight(commit=True)
+        elif self._mode == "flying_external":
+            arrived = abs(self._indicator - self._ind_target) < 0.012 and abs(self._ind_vel) < 0.3
+            if arrived:
+                self._indicator = self._ind_target
+                self._ind_vel = 0.0
+                self._mode = "idle"
+                self._press_target = 0.0
+        elif self._mode == "idle":
+            settled = (
+                self._press < 0.006
+                and abs(self._press_vel) < 0.08
+                and abs(self._panel_shift) < 0.05
+                and abs(self._panel_vel) < 0.5
+                and abs(self._indicator - self._ind_target) < 0.002
+                and abs(self._ind_vel) < 0.05
+            )
+            if settled:
+                self._press = 0.0
+                self._press_vel = 0.0
+                self._panel_shift = 0.0
+                self._panel_vel = 0.0
+                self._indicator = self._ind_target
+                self._ind_vel = 0.0
+                self._apply_panel_margins()
+                self._timer.stop()
         self.update()
 
-    stretch = Property(float, _get_stretch, _set_stretch)
+    def _finish_flight(self, commit: bool) -> None:
+        target = self._pending_slot
+        self._indicator = self._ind_target
+        self._ind_vel = 0.0
+        self._mode = "idle"
+        self._press_target = 0.0
+        self._pending_slot = -1
+        self._preview_index = -1
+        if commit and 0 <= target < len(self.buttons):
+            changed = target != self._index
+            self._index = target
+            self._apply_active(animate=True)
+            if changed:
+                self.pageSelected.emit(target)
+        self.update()
 
-    def _on_button(self, btn: NavTabButton) -> None:
-        idx = self.buttons.index(btn)
-        if idx == self._index:
-            return
-        self.set_current(idx)
-        self.pageSelected.emit(idx)
-
+    # ---- 选中状态 ---------------------------------------------------------
     def set_current(self, index: int) -> None:
         if index < 0 or index >= len(self.buttons):
             return
         if index == self._index:
             self.sync_checked(index)
             return
+        self._pending_slot = -1
+        self._press_target = 0.0
+        self._panel_target = 0.0
+        self._preview_index = -1
         self._index = index
-        self._animate_indicator()
+        self._ind_target = float(index)
+        self._mode = "flying_external"
+        self._flight_elapsed = 0.0
         self._apply_active(animate=True)
+        self._start_timer()
 
     def _apply_current(self, animate: bool) -> None:
-        self._indicator_anim.stop()
-        self._stretch_anim.stop()
-        self._set_indicator(float(self._index))
-        self._set_stretch(1.0)
+        self._timer.stop()
+        self._mode = "idle"
+        self._pending_slot = -1
+        self._preview_index = -1
+        self._indicator = float(self._index)
+        self._ind_target = float(self._index)
+        self._ind_vel = 0.0
+        self._press = 0.0
+        self._press_target = 0.0
+        self._press_vel = 0.0
+        self._panel_target = 0.0
+        self._panel_shift = 0.0
+        self._panel_vel = 0.0
+        self._apply_panel_margins()
         self._apply_active(animate=animate)
 
     def _apply_active(self, animate: bool) -> None:
+        display = self._preview_index if 0 <= self._preview_index < len(self.buttons) else self._index
         for i, btn in enumerate(self.buttons):
-            btn.set_active_state(i == self._index, animate=animate)
+            btn.set_active_state(i == display, animate=animate)
 
-    def _animate_indicator(self) -> None:
-        self._indicator_anim.stop()
-        self._indicator_anim.setStartValue(self._indicator)
-        self._indicator_anim.setEndValue(float(self._index))
-        self._indicator_anim.start()
-        self._stretch_anim.stop()
-        self._stretch_anim.setStartValue(self._stretch)
-        self._stretch_anim.start()
+    def _set_preview(self, index: int) -> None:
+        if index < 0 or index >= len(self.buttons):
+            index = -1
+        if index == self._preview_index:
+            return
+        self._preview_index = index
+        self._apply_active(animate=True)
 
     def set_theme(self, theme: str) -> None:
         self._theme = theme
@@ -518,39 +801,52 @@ class BottomNav(QFrame):
         for i, btn in enumerate(self.buttons):
             btn.setChecked(i == index)
 
+    # ---- 绘制 -------------------------------------------------------------
     def paintEvent(self, event) -> None:  # noqa: N802
         p = palette(self._theme)
         dark = self._theme == "dark"
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         w, h = float(self.width()), float(self.height())
-        capsule = QRectF(1.0, 1.5, w - 2.0, h - 3.0)
+        edge = float(self._EDGE)
+        capsule = QRectF(edge, 1.5, w - 2.0 * edge, h - 3.0)
         radius = capsule.height() / 2.0
 
-        # 玻璃胶囊底
+        # 玻璃胶囊底（外壳保持不动，Tab 行在内部随拖动小范围让位）
         glass = QColor(26, 28, 36, 152) if dark else QColor(255, 255, 255, 168)
         painter.setPen(QPen(QColor(255, 255, 255, 52 if dark else 225), 1.0))
         painter.setBrush(glass)
         painter.drawRoundedRect(capsule, radius, radius)
 
-        # 选中项滑动指示器
         if self.buttons:
+            centers = self._centers()
             widths = [max(1.0, float(btn.width())) for btn in self.buttons]
-            centers = []
-            for btn in self.buttons:
-                centers.append(self.mapFromGlobal(btn.mapToGlobal(btn.rect().center())).x())
-            lo = max(0, min(len(centers) - 2, int(self._indicator)))
-            t = max(0.0, min(1.0, self._indicator - lo))
+            max_pos = float(len(centers) - 1)
+            pos = max(-0.08, min(max_pos + 0.08, self._indicator))
+            lo = min(max(0, int(pos)), max(0, len(centers) - 2))
+            t = pos - lo if len(centers) > 1 else 0.0
             if len(centers) == 1:
                 cx = centers[0]
                 base_w = widths[0]
+            elif pos < 0.0:
+                cx = centers[0] + (centers[1] - centers[0]) * pos
+                base_w = widths[0]
+            elif pos > max_pos:
+                cx = centers[-1] + (centers[-1] - centers[-2]) * (pos - max_pos)
+                base_w = widths[-1]
             else:
                 cx = centers[lo] + (centers[lo + 1] - centers[lo]) * t
                 base_w = widths[lo] + (widths[lo + 1] - widths[lo]) * t
-            pill_w = base_w * max(0.96, self._stretch)
-            pill_h = max(30.0, float(self.buttons[0].height()) - 2.0)
+
+            press = max(0.0, min(1.0, self._press))
+            vnorm = min(1.0, abs(self._ind_vel) / 9.0)
+            # 点按放大：宽度最多 +42%、高度 +22%；惯性速度再叠一点横向拉伸和纵向压扁
+            pill_w = base_w * (1.0 + 0.42 * press + 0.15 * vnorm)
+            base_h = max(30.0, float(self.buttons[0].height()) - 2.0)
+            pill_h = min(h - 4.0, base_h * (1.0 + 0.22 * press - 0.06 * vnorm))
             pill = QRectF(cx - pill_w / 2.0, (h - pill_h) / 2.0, pill_w, pill_h)
             pill_r = pill.height() / 2.0
+
             # 投影
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(0, 0, 0, 36 if dark else 26))

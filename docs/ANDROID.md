@@ -1,33 +1,33 @@
-# Android APK（Aster 4.1.1）
+# Android APK（Aster 4.2.0）
 
-> **4.1.1 变更摘要**：这是一次基于 ui-moments 仓库触感动效启发的打磨版。Android 端继续沿用 AndroidLiquidGlass（backdrop）与官方 `LiquidBottomTabs` 方案：底部导航五槽（发送 / 接收 / 快捷「+」/ 历史 / 设置），选中指示器采样「页面 + 青玉色图标层」，按下即展开放大镜与折射/色散亮边，支持点击/拖动吸附与弹簧回弹；增强了整条导航与滑块/开关的折射强度，滑块轨道常驻折射并叠加按住时的色散亮环；修复手指滑过中间快捷「+」区域时显示空白的问题，现在会立即显示放大的加号、胶囊与折射；按钮支持纸飞机飞入、拉伸、聚焦反馈，分段控件带滑动选中指示器与按压回弹，页面切换带弹簧/淡化过渡。桌面端同步重构：底部玻璃胶囊导航的渐变指示器带弹簧滑动与按压回弹、主题开关改为圆形墨色扩张 + 果冻滑块、页面切换弹性滑入淡出、复制按钮有绿色「已复制」成功态。下文 3.1.1 的 WebView 细节为历史记录，与当前源码冲突时以 `nativeui/` 和 README 为准。
+> **4.2.0 变更摘要**：底部导航升级为指针驱动的惯性交互。继续沿用 AndroidLiquidGlass（backdrop）与官方 `LiquidBottomTabs` 方案的五槽导航（发送 / 接收 / 快捷「+」/ 历史 / 设置），选中指示器采样「页面 + 青玉色图标层」，按住瞬间放大；拖动时指示器随真实移动速度横向拉伸、纵向压扁，整排标签向拖动方向最多让位 5dp；松手按速度预测落点并注入初速度，让指示器惯性滑行、弹簧回弹后再缩小。直接点按其他标签时不再瞬间跳转，而是先原地完成放大，再平滑滑行到目标，抵达后才提交页面切换并缩小；滑过中间「+」落点松手会自动落到较近标签，不再误触发快捷文件选择（点击「+」仍打开文件多选）。滑块与开关保留更强的 iOS 同款环绕式色散折射光边，按钮/分段/滑块与页面切换保留弹簧、拉伸与飞入动效。桌面端底部玻璃胶囊导航同步升级为 15ms 物理步进的同一套指针驱动动效。下文 3.1.1 的 WebView 细节为历史记录，与当前源码冲突时以 `nativeui/` 和 README 为准。
 
 ## 现在有 APK 了
 
-Aster 4.1.1 的 Android 端是一个**原生 Kotlin + Jetpack Compose** 应用，不再是 WebView 壳。APK 本身不实现传输协议，也不带本地后端；它负责连接电脑、扫码、加载电脑托管的手机网页，以及补齐 WebView 不擅长的原生能力（文件选择、分享暂存、下载到系统 Downloads、自签名 HTTPS 证书确认、后台上传保活、检查更新、返回键、系统浏览器跳转）。4.1.1 在 UI 层接入 AndroidLiquidGlass（`nativeui/LiquidGlass.kt`），提供真实模糊/折射/半透明降级与可调的玻璃强度。
+Aster 4.2.0 的 Android 端是一个**原生 Kotlin + Jetpack Compose** 应用，不再是 WebView 壳。APK 本身不实现传输协议，也不带本地后端；它负责连接电脑、扫码、加载电脑托管的手机网页，以及补齐 WebView 不擅长的原生能力（文件选择、分享暂存、下载到系统 Downloads、自签名 HTTPS 证书确认、后台上传保活、检查更新、返回键、系统浏览器跳转）。4.2.0 在 UI 层接入 AndroidLiquidGlass（`nativeui/LiquidGlass.kt`），提供真实模糊/折射/半透明降级与可调的玻璃强度。
 
-电脑端协议、GUI、网页都没有改；`aster/webui/` 仍然由电脑托管。APK 与网页同源访问，**不需要新增 CORS**。
+电脑端协议没有改动；`aster/webui/` 仍然由电脑托管。APK 与网页同源访问，**不需要新增 CORS**。
 
 | 项 | 值 |
 |---|---|
 | 包名 | `com.aster.app` |
 | 应用名 | Aster 星流 |
-| versionName / versionCode | `4.1.1` / `40102` |
+| versionName / versionCode | `4.2.0` / `40200` |
 | minSdk / targetSdk / compileSdk | 26 / 35 / 35 |
 | 架构 | 原生 Kotlin + Jetpack Compose |
 | 扫码 | ZXing embedded（`com.journeyapps:zxing-android-embedded:4.3.0`） |
 | release 签名 | `aster-release.jks`，与 2.0 相同证书，可直接覆盖安装 |
-| 构建验证 | 4.1.1：`assembleRelease` 构建成功、`aapt dump badging`、`apksigner verify --print-certs`、`zipalign -c -v 4` 通过、校验 SHA-256；无真机/模拟器可执行运行时验证 |
-| 真机验证 | 3.x/4.0 已在 Xiaomi 17 Pro Max（2509FPN0BC，Android 17）实测连接/配对、系统分享、后台上传、通知栏进度与返回 App 不中断；**4.1.1 本环境无真机/模拟器，按约定暂不做真机运行时回归，待后续通知再测** |
+| 构建验证 | 4.2.0：`assembleRelease` 构建成功、`aapt dump badging`、`apksigner verify --print-certs`、`zipalign -c -v 4` 通过、校验 SHA-256；无真机/模拟器可执行运行时验证 |
+| 真机验证 | 3.x/4.0 曾在 Xiaomi 17 Pro Max（2509FPN0BC，Android 17）实测连接/配对、系统分享、后台上传、通知栏进度与返回 App 不中断；**4.2.0 本环境无真机/模拟器，按约定暂不做真机运行时回归，待后续通知再测** |
 
 ### 交付物
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|
-| [`android/app/build/outputs/apk/release/app-release.apk`](../android/app/build/outputs/apk/release/app-release.apk) | 12,888,117 B（12.3 MiB） | `BCF362D4192DE3B65B26DAC953E6D3564ACD84C0930F67FA71261B2C17C2AE51` |
+| [`android/app/build/outputs/apk/release/app-release.apk`](../android/app/build/outputs/apk/release/app-release.apk) | 12,904,501 B（12.3 MiB） | `C223A6C0E92A291285B4DA77102592D894259A21D62A0B7C7345E104132A4D2D` |
 
 - 交付的 release 使用项目 keystore，与 2.0 正式版同一证书，可直接覆盖安装。
-- release 没有启用 R8 混淆（`isMinifyEnabled = false`），目的是降低运行时风险；4.1.1 因引入 AndroidLiquidGlass 与 Compose 玻璃效果，APK 体积为 12.3 MiB。
+- release 没有启用 R8 混淆（`isMinifyEnabled = false`），目的是降低运行时风险；4.2.0 因包含 AndroidLiquidGlass 与 Compose 玻璃效果，APK 体积约 12.3 MiB。
 - keystore 与密码文件都在 `.gitignore` 里，不会提交。
 
 构建日志、清单、签名、lint 和测试输出：
@@ -50,6 +50,7 @@ Aster 4.1.1 的 Android 端是一个**原生 Kotlin + Jetpack Compose** 应用�
 
 ## 本次构建的变更
 
+- **底部导航惯性交互（4.2.0）**：`FloatingBottomNav` 重写为指针驱动。按下瞬间放大镜达到目标尺寸；拖动时根据真实横向位移速度对指示器做横向拉伸与纵向压扁，并将整排标签向拖动方向最多偏移 5dp；松手时用 `velocity * 0.07s` 预测落点、按槽位吸附并注入 `velocity * 0.58` 的初速度，经 fling 弹簧惯性滑行后回弹缩小并提交页面切换；松手落在中间「+」区域会按预测位置吸附到较近的普通标签，不再误触快捷选择。直接点按其他标签改为「原地放大（约 155ms）→ fling 滑行 → 抵达时提交切换 → 缩小」序列，中途按下可从当前位置接管。选中指示器继续采样页面与青玉图标层的合成 backdrop，保持加号、图标与文字在放大镜中可见；滑块与开关保留更强的常驻折射与 iOS 同款色散亮环。
 - **底部导航与玻璃动效升级（4.1.1）**：`MainScaffold` 保留页面内容整层 `layerBackdrop` 采样；`FloatingBottomNav` 5 槽（发送 / 接收 / 快捷「+」/ 历史 / 设置）按官方 `LiquidBottomTabs` 方案绘制，选中指示器采样页面与青玉图标层并在按下时展开放大镜/折射/色散亮边。本轮将玻璃折射公式提高为 `k = 0.55 + 1.45 × strength`，导航与滑块常驻更强的边缘折射；按下/拖动时 0ms 直接进入放大状态（不再使用延迟长按），支持点击/拖动吸附与弹簧回弹；中间「+」在 pointer 进入时即同步为放大镜采样源（含加号图标胶囊），滑到中间区域不再空白，并点击后打开系统文件多选、跳转发送页并加入待发送列表。滑块与开关新增常驻轨道折射，按下时叠加 iOS 同款环绕色散亮边；按钮新增纸飞机飞入/拉伸/焦点高亮动效，分段控件新增滑动选中指示器与按压回弹，页面切换改为弹性位移 + 淡化过渡。
 - **启动停留连接页**：3.0 起启动不再自动调起扫码，也不自动加载上次网页；只预填上次地址，点「扫码」或「连接」才继续。
 - **扫码按钮图标对齐**：从 `Button` 的 `drawableStart` 改为独立的 `ImageView + TextView` 水平布局，图标 20dp、文本 `includeFontPadding=false`，图标与文字垂直居中。

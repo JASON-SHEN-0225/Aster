@@ -1,4 +1,4 @@
-# Aster · 星流 4.1.1
+# Aster · 星流 4.2.0
 
 **局域网文件流转，快而克制。**
 
@@ -17,9 +17,9 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 
 | 文件 | 说明 |
 |---|---|
-| `Aster-Setup-4.1.1.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
+| `Aster-Setup-4.2.0.exe` | Windows 安装包，含防火墙规则与资源管理器右键 |
 | `Aster.exe` | 免安装桌面端 |
-| `Aster-4.1.1-release.apk` | Android APK |
+| `Aster-4.2.0-release.apk` | Android APK |
 | `SHA256SUMS.txt` | 下载校验值 |
 
 从源码运行或自行打包见 [开发与构建](#开发与构建)。
@@ -36,8 +36,8 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 - 浅色 / 深色主题、托盘、开机自启
 - 手机网页 + 原生 APK：air / ink / jade 视觉，浮动玻璃导航
 - 桌面端无边框圆角窗口，Windows 11 亚克力（DWM）液态玻璃材质，底部居中胶囊导航（发送 / 传输 / 历史 / 设置），首页直接提供「连接手机」二维码与地址卡片
-- 桌面端 4.1.1 借鉴 ui-moments 的细腻触感动效：底部玻璃胶囊导航带渐变选中指示器与弹簧按压回弹，主题开关改为圆形墨色扩张 + 果冻滑块，页面切换弹性滑入，复制按钮有绿色「已复制」反馈；历史表头与窗口控制按钮保持高对比与清晰尺寸
-- Android 端基于 AndroidLiquidGlass（backdrop）的真实采样液态玻璃：按钮、分段控件、滑块与底部胶囊导航；底部导航采用官方 LiquidBottomTabs 风格选中指示器，触碰即展开放大镜（按下瞬间直接弹出，不等长按），点击/拖动吸附并带弹簧回弹
+- 桌面端 4.2.0 底部玻璃胶囊导航升级为指针驱动的 15ms 物理步进：按下先胀大，拖动时标签栏随方向让位，松手继承速度滑向预测槽位并惯性回弹；点按其他标签按「放大—滑行—切换—缩小」序列完成，不再瞬间跳转；保留 ui-moments 风格的果冻主题开关、弹性页面切换与复制成功反馈
+- Android 端基于 AndroidLiquidGlass（backdrop）的真实采样液态玻璃：按钮、分段控件、滑块与底部胶囊导航；4.2.0 底部导航改为指针驱动的惯性交互：按住立即放大并随速度拉伸、压扁，标签栏向拖动方向最多让位 5dp；松手预测落点并注入初速度滑行回弹；直接点按先原地放大、再丝滑滑行、抵达后提交切换并缩小；滑过中间「+」落点会吸附到较近标签而不误触快捷选择
 - Android 端「+」快捷发送文件、更强的滑块/开关环绕式色散折射光，快捷加号区域在手指滑过时正常显示放大加号与折射；按钮、分段控件、滑块与页面切换均带弹簧/拉伸/飞入动效；设置页可调玻璃强度并实时预览
 - 原生 Android APK：系统分享/微信“用其他应用打开”直接加入待发送队列
 - APK 设备命名（系统名优先，可改名），网页端显示“网页端设备#随机编号”
@@ -58,9 +58,9 @@ Aster 是一个自研局域网文件互传工具，当前提供桌面端、手�
 |---|---|
 | ![手机设置](docs/screenshots/mobile-settings.png) | ![接收](docs/screenshots/mobile-offer.png) |
 
-### 4.1.1 液态玻璃动效
+### 4.2.0 惯性液态动效
 
-桌面端使用无边框圆角窗口、DWM 亚克力背景与自绘高光，导航为底部居中胶囊；4.1.1 新增弹簧指示器、果冻主题开关、弹性页面切换与复制成功反馈。Android 端基于 AndroidLiquidGlass 的 backdrop 方案实现真实背景采样、透镜折射、色散与动态高光，底部导航采用官方 LiquidBottomTabs 风格指示器，触碰即展开放大镜，带可拖动吸附的选中指示器与「+」快捷发送；滑块与开关四周出现更强的 iOS 同款环绕式色散折射光，按钮/分段/滑块与页面切换均有弹簧动效。截图见 `docs/screenshots/`。
+桌面端使用无边框圆角窗口、DWM 亚克力背景与自绘高光，导航为底部居中胶囊；4.2.0 将底座改为带惯性滑行、标签栏让位与「放大—滑行—切换—缩小」点按序列的物理动效，并保留果冻主题开关、弹性页面切换与复制成功反馈。Android 端基于 AndroidLiquidGlass 的 backdrop 方案实现真实背景采样、透镜折射、色散与动态高光，底部导航采用官方 LiquidBottomTabs 风格指示器；4.2.0 新增拖动速度驱动的拉伸/压扁、底栏跟随、松手速度继承与预测落点吸附，点按其他标签先放大再滑行、抵达后才切换并缩小；滑块与开关四周保持更强的 iOS 同款环绕式色散折射光，按钮/分段/滑块与页面切换均有弹簧动效。截图见 `docs/screenshots/`（APK 截图沿用既有真机素材，4.2.0 本轮未做新的真机截图）。
 
 ## 仓库结构
 
@@ -90,7 +90,7 @@ Aster/
 
 ### 安装
 
-从[官网下载页](https://asterdrop.cn/download.html)或 OSS `releases/` 下载 `Aster-Setup-4.1.1.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
+从[官网下载页](https://asterdrop.cn/download.html)或 OSS `releases/` 下载 `Aster-Setup-4.2.0.exe`，双击安装，UAC 点「是」。安装包**只包含 `Aster.exe`**（开发文档、截图、启动脚本都不打包，也没有组件选择页）。安装器会：
 
 - 安装到 `C:\Program Files\Aster`
 - 添加 Windows 防火墙规则：TCP 47820/47821、UDP 47820
@@ -158,7 +158,7 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 - 安装包脚本在 `installer\`，产物写入 `installer\dist\`（不提交）
 - APK 构建与已知限制见 [`docs/ANDROID.md`](docs/ANDROID.md)；release 签名读取 `android/keystore.properties`（不提交，模板见 [`android/keystore.properties.example`](android/keystore.properties.example)）
 - 测试：`python -m unittest tests.test_e2e -v`（14 个端到端用例，约 25 秒）
-- 3.x WebView APK 曾在 Xiaomi 17 Pro Max / Android 17 实测 2 GB 后台上传；4.1.1 原生 APK 尚未做真机回归
+- 3.x WebView APK 曾在 Xiaomi 17 Pro Max / Android 17 实测 2 GB 后台上传；4.2.0 原生 APK 尚未做真机回归
 - 本机有系统代理时先设置 `$env:NO_PROXY="127.0.0.1,localhost"`，否则网页用例会走代理超时
 - GitHub Actions 会在 Windows 上运行同一套测试，并检查官网的 i18n 与静态资源引用
 
@@ -169,9 +169,9 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 - APK 为原生 Compose 应用，电脑端 Aster 必须运行
 - APK 启动停在连接页，不自动扫码；扫码按钮可随时调用相机
 - HTTPS 为自签名证书，首次需手动接受
-- 4.1.1 桌面端为 DWM 亚克力 + 自绘液态玻璃；Windows 10 或系统不支持时退化为半透明玻璃样式
+- 4.2.0 桌面端为 DWM 亚克力 + 自绘液态玻璃；Windows 10 或系统不支持时退化为半透明玻璃样式
 - 原生 APK 的后台传输依赖前台服务；不同厂商省电策略仍可能影响长时间传输
-- 4.1.1 原生 APK 已完成编译与签名（versionName 4.1.1 / versionCode 40102，SHA-256 见 `docs/ANDROID.md`；本次覆盖 4.0.1 与更早 4.1.0 的发布文件）；按约定暂未做真机测试，真机回归待后续通知
+- 4.2.0 原生 APK 已完成编译与签名（versionName 4.2.0 / versionCode 40200，SHA-256 见 `docs/ANDROID.md`；本次覆盖 4.1.1 与更早发布文件）；按约定暂未做真机测试，真机回归待后续通知
 
 ## 作者
 
