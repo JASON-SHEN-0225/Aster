@@ -57,6 +57,9 @@ android/local.properties
 .env
 .env.*
 
+# ---- 本地交接文档（只保留在工作区，禁止提交/推送） ---------------------
+AGENTS.md
+
 # ---- Android -----------------------------------------------------------
 android/.gradle/
 android/.kotlin/
