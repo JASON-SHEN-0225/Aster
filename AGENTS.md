@@ -558,3 +558,27 @@ Get-FileHash .\Aster.exe -Algorithm SHA256
 - 验证通过。Python 端到端及更新测试 19 项，Qt 离屏交互、停用定时更新后切换主题、设备和队列保留、按钮与导航测试、打包实窗 HTTP/HTTPS 和深浅色切换及设置页。Android 发布构建、42 项 JVM 测试、aapt、原签名证书、zipalign 通过。Edge 本机配对、512 KiB 上传、接收邀请、主题和触摸拖动通过。官网中英文各 233 键，抽查 320 至 1440 像素宽度，检查预览、视频、模拟复制完整校验值、本地下载和两条旧路径 404。
 - 交付状态。根目录、各 dist、官网 releases、更新日志、下载配置、增量目录的三件套及 SHA-256 已核对。`build/OSS-4.2.1.txt` 以本机 4.2.0 快照为基准，新增 7、替换 34、待删 2，`build/oss-update/` 暂存 41 项。未制作官网压缩包，未 commit、tag、push 或更新 GitHub Release，未上传、删除或核验线上 OSS。交付时 Aster 关闭。
 - 未做 Android 真机或模拟器测试，仍需实机确认截图中的混色问题、折射及手感。官网 Android 区保留已注明的早期真机截图。未执行 Windows 系统安装，未启动暂停的第三方 APK 解包事项。
+
+#### 2027-01-01 — Aster 4.2.1 上传 GitHub 并发布 Release — 本工作区 AI
+- 任务来源：用户要求查看 Codex 接手后的 4.2.1 更新并把最新版先上传 GitHub（“把他最新更新的一版先上传GitHub”）；仅发布 GitHub，未要求上传 OSS。
+- 改动范围：发布 / 文档；未改产品代码、资源或版本号，未重新构建产物。
+- 关键改动：
+  - 核对 Codex 的 81 个文件改动、版本配置（桌面 4.2.1、Android 40201、installer 4.2.1、官网 config/version.json）与本地三个产物哈希；无构建产物或密钥进入提交。
+  - 更新 README、`更新日志.txt`、`docs/TESTING.md` 与 `AGENTS.md` 的发布状态为“已推送 GitHub 并创建 V4.2.1 Release，OSS 尚未上传”；`website/version.json` 与 `build/oss-update/version.json` 补齐 GitHub Release 链接；`build/OSS-4.2.1.txt` 注明 GitHub 已发布。
+  - 提交并推送 `main`；创建 annotated tag `V4.2.1` 并推送；通过 GitHub API 创建 Release `V4.2.1` 并上传三件产物。
+- 涉及文件：
+  - `README.md`、`更新日志.txt`、`docs/TESTING.md`、`AGENTS.md` — 发布状态与贡献记录。
+  - `website/version.json`、`website/assets/...`、`build/oss-update/`、`build/OSS-4.2.1.txt` — 本地官网/增量目录，均不在 Git 中。
+- 验证：
+  - `git diff --check` 通过；`python -m unittest tests.test_update tests.test_e2e -v` 共 19 项通过（首次一项回环连接偶发 WinError 10053，单独重跑 14/14 通过）；`node website/tools/check-site.js` 通过（中英各 233 键）。
+  - APK：`aapt` 确认 4.2.1 / 40201 / minSdk 26 / targetSdk 35；`apksigner` 为原 CN=Aster 证书（SHA-256 `c8:14:01:c6:...`）；`zipalign` 通过。
+  - GitHub API 公开核对：Release id `506263527`，name/tag 均为 `V4.2.1`，非 draft/非 prerelease；3 个附件状态 `uploaded`，大小与 GitHub 计算的 sha256 摘要均与本地一致：`Aster.exe` 48,863,482 B / `bf1b3932…fb8275`，`Aster-Setup-4.2.1.exe` 50,374,853 B / `29af49a2…77a2e0`，`Aster-4.2.1-release.apk` 12,702,693 B / `7ffae4fb…90dd2f`。
+  - Android 42 项 JVM 测试、Qt/Edge 实窗与官网渲染验证沿用 Codex 记录，本次未重跑；未做 Android 真机/模拟器测试，未执行 Windows 系统安装。
+- 发布状态：
+  - Git：`a0485fb release: Aster 4.2.1 four-platform redesign, bidirectional icon and motion polish`（81 files）→ `89e130f docs: mark Aster 4.2.1 published to GitHub`（README/更新日志）；tag `V4.2.1` 指向 `89e130f` 并已推送，`origin/main` 在 `89e130f`。本贡献日志为随后单独提交的文档记录。
+  - GitHub Release：https://github.com/JASON-SHEN-0225/Aster/releases/tag/V4.2.1 （2027-01-01T08:14:01Z 发布，3 附件：`Aster.exe`、`Aster-Setup-4.2.1.exe`、`Aster-4.2.1-release.apk`）。
+  - OSS：未上传、未删除任何对象；线上仍为 4.2.0。`build/OSS-4.2.1.txt` 与 `build/oss-update/`（新增 7、替换 34、待删 2）保留供后续 OSS 发布；未给用户新的线上替换清单（与 4.2.1 本地暂存一致）。
+  - 版本号：4.2.1 / Android versionCode 40201。
+- 遗留 / 待用户确认：
+  - OSS 官网尚未更新；当前 4.2.1 与先前本地测试版同版本号，已有 4.2.1 客户端不会自动提示升级，需手动覆盖安装。
+  - 4.2.1 Android 真机/模拟器回归、Windows 安装程序实测仍待用户通知；本次不涉及时暂停的第三方 APK 解包任务。
