@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,10 +31,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Icon
@@ -51,12 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +68,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 @Composable
 fun SendScreen(
@@ -151,7 +144,7 @@ fun SendScreen(
             }
             addAttachments(added)
             folderLoading = false
-            message = if (added.isEmpty()) "这个文件夹里没有可发送的文件" else "已加入 ${added.size} 个文件"
+            message = if (added.isEmpty()) "文件夹为空" else "已加入 ${added.size} 个文件"
         }
     }
 
@@ -172,7 +165,7 @@ fun SendScreen(
         if (quickUris.isNotEmpty()) {
             addUris(quickUris)
             if (attachments.isNotEmpty()) {
-                message = "已加入 ${attachments.size} 个文件，确认后点发送"
+                message = "已加入 ${attachments.size} 个文件"
             }
             onQuickConsumed()
         }
@@ -191,7 +184,7 @@ fun SendScreen(
         val selected = attachments.toList()
         if (selected.isNotEmpty()) {
             flight = SuckFlight(
-                label = if (selected.size == 1) selected[0].name else "把 ${selected.size} 个文件",
+                label = if (selected.size == 1) selected[0].name else "${selected.size} 个文件",
                 key = System.currentTimeMillis(),
             )
         }
@@ -223,68 +216,40 @@ fun SendScreen(
     ) {
         val orbTask = activeUploads.firstOrNull()
         ScreenHeader(
-            eyebrow = "发送",
-            title = "传到电脑",
+            title = "发送",
             subtitle = if (state.phase == ConnectionPhase.CONNECTED) {
                 "已连接 · ${state.server?.device?.alias?.takeIf { it.isNotBlank() } ?: "电脑"}"
             } else {
-                "连接中，发送会在重新连接后继续"
+                "等待连接"
             },
             trailing = orbTask?.let { task -> { TransferOrb(task) } },
         )
         Spacer(Modifier.height(18.dp))
 
-        SectionLabel("文件")
-        Spacer(Modifier.height(8.dp))
         GlassCard(contentPadding = PaddingValues(16.dp), strong = true) {
             Column {
                 if (attachments.isEmpty()) {
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(154.dp)
-                            .liquidGlass(
-                                shape = RoundedCornerShape(20.dp),
-                                surface = colors.cardStrong.copy(alpha = 0.55f),
-                                blur = 8.dp,
-                                refractionHeight = 12.dp,
-                                refractionAmount = 18.dp,
-                                highlight = { Highlight.Ambient },
-                                shadow = null,
-                            )
+                            .height(165.dp)
                             .clip(RoundedCornerShape(20.dp))
+                            .background(colors.primaryButton.copy(alpha = .055f))
                             .clickable(enabled = !folderLoading) {
                                 filePicker.launch(arrayOf("*/*"))
-                            }
-                            .drawBehind {
-                                drawRoundRect(
-                                    color = colors.hairline,
-                                    cornerRadius = CornerRadius(20.dp.toPx()),
-                                    style = Stroke(
-                                        width = 1.5.dp.toPx(),
-                                        pathEffect = PathEffect.dashPathEffect(
-                                            floatArrayOf(10.dp.toPx(), 8.dp.toPx()),
-                                        ),
-                                    ),
-                                )
                             },
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Rounded.CloudUpload,
-                                contentDescription = null,
-                                modifier = Modifier.size(30.dp),
-                                tint = colors.textSecondary,
-                            )
+                            BrandMark(Modifier.size(64.dp))
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "选择一个或多个文件",
+                                "选择文件",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary,
                             )
                             Text(
-                                "也可以选整个文件夹，保留目录结构",
+                                "支持多选",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textFaint,
                             )
@@ -309,11 +274,13 @@ fun SendScreen(
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoftButton(
-                        text = "选择文件",
-                        modifier = Modifier.weight(1f),
-                        onClick = { filePicker.launch(arrayOf("*/*")) },
-                    )
+                    if (attachments.isNotEmpty()) {
+                        SoftButton(
+                            text = "添加文件",
+                            modifier = Modifier.weight(1f),
+                            onClick = { filePicker.launch(arrayOf("*/*")) },
+                        )
+                    }
                     SoftButton(
                         text = if (folderLoading) "读取文件夹…" else "选择文件夹",
                         modifier = Modifier.weight(1f),
@@ -333,14 +300,14 @@ fun SendScreen(
         }
 
         Spacer(Modifier.height(18.dp))
-        SectionLabel("文字")
+        SectionLabel("文本")
         Spacer(Modifier.height(8.dp))
         GlassTextField(
             value = text,
             onValueChange = { text = it.take(200_000) },
-            placeholder = "粘贴文字或链接，会复制到电脑剪贴板…",
+            placeholder = "输入文本或链接",
             singleLine = false,
-            minHeight = 120,
+            minHeight = 92,
         )
         if (!message.isNullOrBlank()) {
             Spacer(Modifier.height(10.dp))
@@ -354,7 +321,7 @@ fun SendScreen(
         InkButton(
             text = when {
                 attachments.isNotEmpty() -> "发送 ${attachments.size} 个文件"
-                text.isNotBlank() -> "发送文字"
+                text.isNotBlank() -> "发送文本"
                 else -> "发送"
             },
             modifier = Modifier.fillMaxWidth(),
@@ -363,14 +330,6 @@ fun SendScreen(
             leadingIcon = Icons.Rounded.Send,
             flightKey = sendPulse,
             onClick = { startSend() },
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "支持断点续传；退到后台后传输继续，通知里可以取消。",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textFaint,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
 
         if (activeUploads.isNotEmpty() || finishedUploads.isNotEmpty()) {

@@ -39,7 +39,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
-    QCheckBox,
     QFileDialog,
     QFrame,
     QGraphicsDropShadowEffect,
@@ -77,6 +76,7 @@ from ..util import (
 from .dialogs import InputDialog, QRDialog, ReceiveDialog, TextDialog
 from .glass import IS_WINDOWS, TitleBar, apply_system_backdrop, hit_test_window, set_backdrop_dark
 from .icons import app_icon, make_icon
+from .motion import ActionButton, PreferenceSwitch, motion_enabled
 from .theme import build_qss, palette
 from .widgets import (
     BottomNav,
@@ -84,9 +84,6 @@ from .widgets import (
     DropZone,
     EmptyHint,
     FileRow,
-    GradientTitle,
-    HeroLogo,
-    PressFeedbackFilter,
     SchemeSwitch,
     ThemeSwitch,
     Toast,
@@ -159,8 +156,6 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1040, 700)
         self.resize(1160, 780)
         QApplication.instance().setStyleSheet(build_qss(self.theme))
-        self._press_fx = PressFeedbackFilter(self)
-        QApplication.instance().installEventFilter(self._press_fx)
         self._build_ui()
         for _button in self.findChildren(QPushButton):
             _button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -182,18 +177,18 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
         p = palette(self.theme)
         outer = QVBoxLayout(root)
-        outer.setContentsMargins(24, 14, 24, 4)
+        outer.setContentsMargins(32, 10, 32, 2)
         outer.setSpacing(6)
 
         # ---- 无边框标题栏（可拖动 / 双击最大化） ----
         topbar = TitleBar(self)
         top = QHBoxLayout(topbar)
-        top.setContentsMargins(10, 0, 4, 0)
+        top.setContentsMargins(6, 0, 0, 0)
         top.setSpacing(8)
 
         logo = QLabel()
         logo.setFixedSize(36, 36)
-        logo.setPixmap(make_icon("star", p["accent"], 24).pixmap(24, 24))
+        logo.setPixmap(app_icon().pixmap(32, 32))
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.brand_logo = logo
         top.addWidget(logo)
@@ -210,21 +205,21 @@ class MainWindow(QMainWindow):
         self.page_sub = QLabel("")
         self.page_sub.setObjectName("PageSub")
         self.page_sub.hide()
-        top.addWidget(self.page_title)
+        self.page_title.hide()
         self.scheme_switch = SchemeSwitch(self.theme)
         self.scheme_switch.changed.connect(self.toggle_prefer_https)
         top.addSpacing(4)
-        top.addWidget(self.scheme_switch)
         top.addStretch(1)
+        top.addWidget(self.scheme_switch)
 
         self.conn_pill = QLabel("在线")
         self.conn_pill.setObjectName("Pill")
-        self.conn_pill.setStyleSheet(
-            f"background:{p['mint_soft']}; color:{p['mint']}; border-radius:11px; padding:4px 11px; font-size:13px; font-weight:650;"
-        )
-        refresh = QPushButton()
+        self.conn_pill.setFixedHeight(28)
+        top.insertWidget(4, self.conn_pill)
+        refresh = ActionButton()
         refresh.setObjectName("Ghost")
-        refresh.setFixedSize(34, 32)
+        refresh.setFixedSize(32, 32)
+        refresh.setStyleSheet("padding:0;")
         refresh.setIcon(make_icon("refresh", p["text2"], 15))
         refresh.setToolTip("搜索附近设备")
         refresh.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -232,7 +227,6 @@ class MainWindow(QMainWindow):
         self.refresh_btn = refresh
         self.theme_switch = ThemeSwitch(self.theme)
         self.theme_switch.changed.connect(self.toggle_theme)
-        top.addWidget(self.conn_pill)
         top.addWidget(refresh)
         top.addWidget(self.theme_switch)
         top.addSpacing(10)
@@ -260,6 +254,16 @@ class MainWindow(QMainWindow):
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(6, 2, 6, 0)
         content_layout.setSpacing(10)
+        header = QHBoxLayout()
+        header.addWidget(self.page_title)
+        self.page_title.show()
+        header.addStretch()
+        self.hero_meta = QLabel()
+        self.hero_meta.setObjectName("Muted")
+        self.hero_meta.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.hero_meta.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        header.addWidget(self.hero_meta, 2)
+        content_layout.addLayout(header)
         self.stack = QStackedWidget()
         self.stack.addWidget(self._build_send_page())
         self.stack.addWidget(self._build_transfers_page())
@@ -269,7 +273,7 @@ class MainWindow(QMainWindow):
 
         # ---- 底部居中胶囊导航（液态玻璃 + 弹簧指示器） ----
         nav_row = QHBoxLayout()
-        nav_row.setContentsMargins(0, 8, 0, 4)
+        nav_row.setContentsMargins(0, 0, 0, 0)
         nav_row.addStretch(1)
         nav_items = [
             ("发送", "upload", PAGE_SEND),
@@ -292,11 +296,11 @@ class MainWindow(QMainWindow):
         self.nav_capsule.setGraphicsEffect(self.nav_shadow)
 
         self.statusBar().setSizeGripEnabled(False)
-        self.statusBar().setFixedHeight(22)
+        self.statusBar().setFixedHeight(18)
         self.statusBar().setStyleSheet(
             f"QStatusBar {{ background: transparent; color: {p['text3']}; font-size: 11.5px; padding-left: 6px; }}"
         )
-        self.statusBar().showMessage("就绪")
+        self.statusBar().clearMessage()
         self._set_page_titles(PAGE_SEND)
 
     def toggle_maximize(self) -> None:
@@ -317,107 +321,93 @@ class MainWindow(QMainWindow):
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 8)
-        layout.setSpacing(10)
+        layout.setSpacing(16)
         scroll.setWidget(body)
         return scroll, body, layout
 
     def _build_send_page(self) -> QWidget:
         scroll, body, layout = self._page_scroll()
         page = QWidget()
+        self.send_scroll = scroll
         page_layout = QVBoxLayout(page)
         page_layout.setContentsMargins(0, 0, 0, 0)
         page_layout.setSpacing(8)
         p = palette(self.theme)
 
+        panels = QHBoxLayout()
+        panels.setSpacing(18)
         hero = QFrame()
         hero.setObjectName("HeroCard")
-        hero_layout = QHBoxLayout(hero)
-        hero_layout.setContentsMargins(20, 10, 22, 10)
-        hero_layout.setSpacing(12)
-        self.hero_logo = HeroLogo(self.theme)
-        hero_layout.addWidget(self.hero_logo)
-        hero_text = QVBoxLayout()
-        hero_text.setSpacing(0)
-        hero_text.setContentsMargins(0, 0, 0, 0)
-        hero_text.addStretch(1)
-        self.hero_title = GradientTitle("把文件，交给星流。", self.theme)
-        self.hero_meta = QLabel()
-        self.hero_meta.setObjectName("Muted")
-        self.hero_meta.setWordWrap(False)
-        self.hero_meta.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        self.hero_meta.setFixedHeight(24)
-        self.hero_meta.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        hero_text.addWidget(self.hero_title)
-        hero_text.addWidget(self.hero_meta)
-        hero_text.addStretch(1)
-        hero_layout.addLayout(hero_text, 1)
-        layout.addWidget(hero)
+        hero_layout = QVBoxLayout(hero)
+        self.hero_layout = hero_layout
+        hero_layout.setContentsMargins(18, 16, 18, 26)
+        hero_layout.setSpacing(16)
+        self.dropzone = DropZone()
+        self.dropzone.filesDropped.connect(self._drop_paths)
+        self.hero_logo = self.dropzone.logo
+        self.hero_logo.set_theme(self.theme)
+        hero_layout.addWidget(self.dropzone, 1)
+        quick = QHBoxLayout()
+        quick.setSpacing(9)
+        quick.addStretch()
+        self.pick_files_btn = ActionButton(" 选择文件")
+        self.pick_folder_btn = ActionButton(" 文件夹")
+        self.text_btn = ActionButton(" 文本")
+        self.clip_btn = ActionButton(" 剪贴板")
+        for button, action in ((self.pick_files_btn, self.choose_files), (self.pick_folder_btn, self.choose_folder),
+                               (self.text_btn, self.send_text), (self.clip_btn, self.send_clipboard)):
+            button.setObjectName("Primary" if button is self.pick_files_btn else "Ghost")
+            button.setFixedHeight(40)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(action)
+            quick.addWidget(button)
+        quick.addStretch()
+        hero_layout.addLayout(quick)
+        panels.addWidget(hero, 8)
+        panels.addWidget(self._build_phone_card(), 5)
+        layout.addLayout(panels, 3)
 
+        devices = QFrame()
+        devices.setObjectName("Card")
+        device_box = QVBoxLayout(devices)
+        device_box.setContentsMargins(24, 14, 24, 18)
+        device_box.setSpacing(7)
         dev_head = QHBoxLayout()
         dev_label = QLabel("附近设备")
         dev_label.setObjectName("SectionTitle")
         dev_head.addWidget(dev_label)
         dev_head.addStretch(1)
-        manual = QPushButton("连接 IP")
-        manual.setObjectName("Ghost")
+        manual = ActionButton("通过 IP 连接")
+        manual.setObjectName("Link")
         manual.setFixedHeight(31)
         manual.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
         manual.clicked.connect(self.manual_connect)
         dev_head.addWidget(manual)
-        search = QPushButton("搜索")
-        search.setObjectName("Ghost")
+        search = ActionButton("搜索")
+        search.setObjectName("Link")
         search.setFixedHeight(31)
         search.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
         search.clicked.connect(self.search_devices)
         dev_head.addWidget(search)
-        layout.addLayout(dev_head)
+        device_box.addLayout(dev_head)
 
         self.device_scroll = QScrollArea()
         self.device_scroll.setWidgetResizable(True)
         self.device_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.device_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.device_scroll.setFixedHeight(116)
+        self.device_scroll.setFixedHeight(100)
         self.device_body = QWidget()
         self.device_layout = QHBoxLayout(self.device_body)
         self.device_layout.setContentsMargins(0, 0, 0, 0)
         self.device_layout.setSpacing(10)
         self.device_layout.addStretch(1)
         self.device_scroll.setWidget(self.device_body)
-        self.device_empty = QLabel("正在寻找设备…")
+        self.device_empty = QLabel("正在搜索附近设备…")
         self.device_empty.setObjectName("Muted")
         self.device_empty.setWordWrap(True)
-        layout.addWidget(self.device_empty)
-        layout.addWidget(self.device_scroll)
-
-        self.dropzone = DropZone()
-        self.dropzone.filesDropped.connect(self._drop_paths)
-        layout.addWidget(self.dropzone)
-
-        quick = QHBoxLayout()
-        quick.setSpacing(8)
-        self.pick_files_btn = QPushButton("  选择文件")
-        self.pick_files_btn.setObjectName("Ghost")
-        self.pick_files_btn.setIcon(make_icon("upload", palette(self.theme)["text2"], 15))
-        self.pick_files_btn.clicked.connect(self.choose_files)
-        self.pick_folder_btn = QPushButton("  选择文件夹")
-        self.pick_folder_btn.setObjectName("Ghost")
-        self.pick_folder_btn.setIcon(make_icon("folder", palette(self.theme)["text2"], 15))
-        self.pick_folder_btn.clicked.connect(self.choose_folder)
-        self.text_btn = QPushButton("  发送文本")
-        self.text_btn.setObjectName("Ghost")
-        self.text_btn.setIcon(make_icon("text", palette(self.theme)["text2"], 15))
-        self.text_btn.clicked.connect(self.send_text)
-        self.clip_btn = QPushButton("  剪贴板")
-        self.clip_btn.setObjectName("Ghost")
-        self.clip_btn.setIcon(make_icon("copy", palette(self.theme)["text2"], 15))
-        self.clip_btn.clicked.connect(self.send_clipboard)
-        for b in (self.pick_files_btn, self.pick_folder_btn, self.text_btn, self.clip_btn):
-            b.setMinimumHeight(32)
-            quick.addWidget(b)
-        quick.addStretch(1)
-        layout.addLayout(quick)
-
-        layout.addWidget(self._build_phone_card())
+        device_box.addWidget(self.device_empty)
+        device_box.addWidget(self.device_scroll)
+        layout.addWidget(devices)
 
         self.selection_card = QFrame()
         self.selection_card.setObjectName("Card")
@@ -425,11 +415,11 @@ class MainWindow(QMainWindow):
         selection_layout.setContentsMargins(14, 8, 14, 8)
         selection_layout.setSpacing(0)
         sel_head = QHBoxLayout()
-        self.selection_title = QLabel("预传输队列")
+        self.selection_title = QLabel("待发送")
         self.selection_title.setObjectName("SectionTitle")
         self.selection_summary = QLabel("")
         self.selection_summary.setObjectName("Muted")
-        self.clear_btn = QPushButton("清空")
+        self.clear_btn = ActionButton("清空")
         self.clear_btn.setObjectName("Ghost")
         self.clear_btn.setFixedHeight(28)
         self.clear_btn.setStyleSheet("padding: 2px 8px; font-size: 11.5px;")
@@ -448,17 +438,16 @@ class MainWindow(QMainWindow):
         send_bar = QHBoxLayout()
         self.target_label = QLabel("未选择设备")
         self.target_label.setObjectName("Muted")
-        self.send_btn = QPushButton("发送")
+        self.send_btn = ActionButton("发送")
         self.send_btn.setObjectName("Primary")
-        self.send_btn.setIcon(make_icon("send", "#FFFFFF", 16))
+        self.send_btn.setIcon(make_icon("send", p["on_accent" if self.send_btn.isEnabled() else "text3"], 16))
         self.send_btn.setMinimumWidth(130)
-        self.send_btn.setMinimumHeight(38)
+        self.send_btn.setFixedHeight(40)
         self.send_btn.setEnabled(False)
         self.send_btn.clicked.connect(self.send_selected)
         send_bar.addWidget(self.target_label, 1)
         send_bar.addWidget(self.send_btn)
 
-        layout.addStretch(1)
         page_layout.addWidget(scroll, 1)
         page_layout.addLayout(send_bar)
         return page
@@ -466,14 +455,11 @@ class MainWindow(QMainWindow):
     def _build_transfers_page(self) -> QWidget:
         scroll, body, layout = self._page_scroll()
         head = QHBoxLayout()
-        label = QLabel("实时传输")
-        label.setObjectName("SectionTitle")
         self.transfers_note = QLabel("")
         self.transfers_note.setObjectName("Muted")
-        head.addWidget(label)
         head.addWidget(self.transfers_note)
         head.addStretch(1)
-        self.cancel_all_btn = QPushButton("取消全部")
+        self.cancel_all_btn = ActionButton("取消全部")
         self.cancel_all_btn.setObjectName("Ghost")
         self.cancel_all_btn.setFixedHeight(30)
         self.cancel_all_btn.setStyleSheet("padding: 4px 11px; font-size: 11.5px;")
@@ -488,7 +474,7 @@ class MainWindow(QMainWindow):
         self.transfers_layout.setSpacing(9)
         self.transfers_layout.addStretch(1)
         layout.addWidget(self.transfers_container)
-        self.transfers_empty = EmptyHint("refresh", "还没有传输", "", self.theme)
+        self.transfers_empty = EmptyHint("send", "暂无传输任务", "", self.theme)
         layout.addWidget(self.transfers_empty)
         layout.addStretch(1)
         return scroll
@@ -501,12 +487,12 @@ class MainWindow(QMainWindow):
         tools = QHBoxLayout()
         tools.setSpacing(8)
         tools.addStretch(1)
-        self.history_delete_btn = QPushButton("删除选中")
+        self.history_delete_btn = ActionButton("删除选中")
         self.history_delete_btn.setObjectName("Ghost")
         self.history_delete_btn.setFixedHeight(34)
         self.history_delete_btn.clicked.connect(self._delete_selected_history)
         tools.addWidget(self.history_delete_btn)
-        self.history_clear_btn = QPushButton("清空历史")
+        self.history_clear_btn = ActionButton("清空历史")
         self.history_clear_btn.setObjectName("Ghost")
         self.history_clear_btn.setFixedHeight(34)
         self.history_clear_btn.clicked.connect(self._clear_history)
@@ -534,9 +520,9 @@ class MainWindow(QMainWindow):
         header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         self.history_table.verticalHeader().setDefaultSectionSize(40)
         layout.addWidget(self.history_table)
-        self.history_empty = QLabel("还没有历史记录")
+        self.history_empty = EmptyHint("history", "暂无历史记录", "", self.theme)
         self.history_empty.setObjectName("Muted")
-        layout.addWidget(self.history_empty)
+        layout.addWidget(self.history_empty, 1)
         return page
 
     def _delete_selected_history(self) -> None:
@@ -567,68 +553,57 @@ class MainWindow(QMainWindow):
         phone.setObjectName("Card")
         self.phone_card = phone
         box = QVBoxLayout(phone)
-        box.setContentsMargins(18, 14, 18, 14)
-        box.setSpacing(10)
-
-        top = QHBoxLayout()
-        top.setSpacing(12)
-        self.phone_icon = QLabel()
-        self.phone_icon.setFixedSize(40, 40)
-        self.phone_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.phone_icon.setPixmap(make_icon("phone", p["accent"], 20).pixmap(20, 20))
-        self.phone_icon.setStyleSheet(f"background:{p['accent_soft']}; border-radius:12px;")
-        top.addWidget(self.phone_icon)
-
-        text = QVBoxLayout()
-        text.setSpacing(2)
+        self.phone_layout = box
+        box.setContentsMargins(26, 20, 26, 20)
+        box.setSpacing(9)
         head = QHBoxLayout()
-        head.setSpacing(8)
+        self.phone_icon = QLabel()
+        self.phone_icon.setFixedSize(42, 42)
+        self.phone_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        head.addWidget(self.phone_icon)
+        head.addSpacing(5)
         title = QLabel("连接手机")
         title.setObjectName("SectionTitle")
-        badge = QLabel("网页 / APK")
-        badge.setObjectName("BrandTag")
-        self.web_state = QLabel("等待手机连接")
-        self.web_state.setObjectName("PhoneState")
-        self.web_state.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         head.addWidget(title)
-        head.addWidget(badge)
-        head.addSpacing(4)
+        head.addStretch()
+        self.web_state = QLabel()
+        self.web_state.setObjectName("PhoneConnection")
         head.addWidget(self.web_state)
-        head.addStretch(1)
-        text.addLayout(head)
-        desc = QLabel("同一 Wi‑Fi 下，用手机扫码或打开网页，即可在这台电脑与手机（浏览器 / Aster APK）之间互传文件。")
-        desc.setObjectName("Muted")
+        box.addLayout(head)
+        box.addStretch()
+        scan = QLabel("扫码连接")
+        scan.setStyleSheet("font-weight:500; font-size:22px;")
+        self.scan_heading = scan
+        box.addWidget(scan)
+        desc = QLabel("手机和电脑需连接同一 Wi-Fi。")
         desc.setWordWrap(True)
-        text.addWidget(desc)
-        top.addLayout(text, 1)
-
-        self.qr_btn = QPushButton("  显示二维码")
+        desc.setObjectName("PageSub")
+        box.addWidget(desc)
+        box.addSpacing(4)
+        self.qr_btn = ActionButton("  显示二维码")
         self.qr_btn.setObjectName("Soft")
-        self.qr_btn.setFixedHeight(38)
-        self.qr_btn.setIcon(make_icon("qr", p["text"], 15))
+        self.qr_btn.setFixedHeight(42)
+        self.qr_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.qr_btn.clicked.connect(self.show_qr)
-        self.open_btn = QPushButton("  打开网页")
-        self.open_btn.setObjectName("Ghost")
-        self.open_btn.setFixedHeight(38)
-        self.open_btn.setIcon(make_icon("link", p["text2"], 15))
-        self.open_btn.clicked.connect(self.open_web)
-        top.addWidget(self.qr_btn, 0, Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.open_btn, 0, Qt.AlignmentFlag.AlignVCenter)
-        box.addLayout(top)
-
-        foot = QHBoxLayout()
-        foot.setSpacing(8)
+        box.addWidget(self.qr_btn)
+        box.addStretch()
+        url_title = QLabel("网页地址")
+        url_title.setObjectName("Muted")
+        box.addWidget(url_title)
         self.local_info = QLabel()
         self.local_info.setObjectName("LocalInfo")
-        self.local_info.setWordWrap(True)
         self.local_info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        copy_btn = QPushButton("复制 HTTP 地址")
-        copy_btn.setObjectName("Ghost")
-        copy_btn.setFixedHeight(30)
-        copy_btn.setStyleSheet("padding: 3px 10px; font-size: 11.5px;")
-        copy_btn.clicked.connect(lambda _=False, b=copy_btn: self._copy(self.node.web_url(https=False), b))
-        foot.addWidget(self.local_info, 1)
-        foot.addWidget(copy_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        box.addWidget(self.local_info)
+        foot = QHBoxLayout()
+        self.open_btn = ActionButton(" 打开网页")
+        self.open_btn.clicked.connect(self.open_web)
+        copy_btn = ActionButton("复制地址")
+        copy_btn.clicked.connect(lambda _=False, b=copy_btn: self._copy(self.node.web_url(https=bool(self.config.prefer_https and self.node.tls_material)), b))
+        for b in (self.open_btn, copy_btn):
+            b.setObjectName("Link")
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            foot.addWidget(b)
+        foot.addStretch(1)
         box.addLayout(foot)
         return phone
 
@@ -637,11 +612,11 @@ class MainWindow(QMainWindow):
         p = palette(self.theme)
 
         # 设备
-        card, box = self._settings_card("设备", "这台电脑在局域网里的身份")
+        card, box = self._settings_card("设备", "设备名称")
         self.name_edit = QLineEdit()
         self.name_edit.setPlaceholderText("设备名称")
         self.name_edit.setMaximumWidth(260)
-        name_apply = QPushButton("保存")
+        name_apply = ActionButton("保存")
         name_apply.setObjectName("Soft")
         name_apply.setFixedHeight(38)
         name_apply.clicked.connect(self.save_name)
@@ -653,7 +628,7 @@ class MainWindow(QMainWindow):
 
         self.dir_edit = QLineEdit()
         self.dir_edit.setReadOnly(True)
-        choose_dir = QPushButton("选择目录")
+        choose_dir = ActionButton("选择目录")
         choose_dir.setObjectName("Ghost")
         choose_dir.setFixedHeight(38)
         choose_dir.clicked.connect(self.choose_download_dir)
@@ -665,7 +640,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(card)
 
         # 连接
-        card, box = self._settings_card("连接", "HTTP 与 HTTPS 同时监听；切换只影响默认地址和电脑间传输")
+        card, box = self._settings_card("连接", "同时启用 HTTP 和 HTTPS。所选协议用于二维码和电脑间传输。")
         self.http_label = QLabel()
         self.http_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.https_label = QLabel()
@@ -673,24 +648,24 @@ class MainWindow(QMainWindow):
         http_row = QHBoxLayout()
         http_row.addWidget(QLabel("HTTP"))
         http_row.addWidget(self.http_label, 1)
-        http_copy = QPushButton("复制")
+        http_copy = ActionButton("复制")
         http_copy.setObjectName("Ghost")
         http_copy.setFixedSize(66, 28)
-        http_copy.setStyleSheet("padding: 2px 4px; font-size: 11.5px;")
+        http_copy.setStyleSheet("padding: 2px 4px; font-size: 11.5px; border-radius: 13px;")
         http_copy.clicked.connect(lambda _=False, b=http_copy: self._copy(self.http_label.text(), b))
         http_row.addWidget(http_copy)
         https_row = QHBoxLayout()
         https_row.addWidget(QLabel("HTTPS"))
         https_row.addWidget(self.https_label, 1)
-        https_copy = QPushButton("复制")
+        https_copy = ActionButton("复制")
         https_copy.setObjectName("Ghost")
         https_copy.setFixedSize(66, 28)
-        https_copy.setStyleSheet("padding: 2px 4px; font-size: 11.5px;")
+        https_copy.setStyleSheet("padding: 2px 4px; font-size: 11.5px; border-radius: 13px;")
         https_copy.clicked.connect(lambda _=False, b=https_copy: self._copy(self.https_label.text(), b))
         https_row.addWidget(https_copy)
         box.addLayout(http_row)
         box.addLayout(https_row)
-        self.https_check = QCheckBox("优先使用 HTTPS")
+        self.https_check = PreferenceSwitch("优先使用 HTTPS", self.theme)
         self.https_check.clicked.connect(self.toggle_prefer_https)
         box.addWidget(self.https_check)
         self.tls_label = QLabel()
@@ -700,16 +675,16 @@ class MainWindow(QMainWindow):
         layout.addWidget(card)
 
         # 安全
-        card, box = self._settings_card("安全与接收", "默认手动确认；也可以设置 PIN 或自动接收")
-        self.auto_check = QCheckBox("自动接受其他设备的传输")
+        card, box = self._settings_card("接收与安全")
+        self.auto_check = PreferenceSwitch("自动接受其他设备的传输", self.theme)
         self.auto_check.clicked.connect(self.toggle_auto_accept)
         box.addWidget(self.auto_check)
         pin_row = QHBoxLayout()
         self.pin_edit = QLineEdit()
-        self.pin_edit.setPlaceholderText("PIN")
+        self.pin_edit.setPlaceholderText("4–8 位数字，可留空")
         self.pin_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.pin_edit.setMaximumWidth(190)
-        pin_apply = QPushButton("保存 PIN")
+        pin_apply = ActionButton("保存 PIN")
         pin_apply.setObjectName("Ghost")
         pin_apply.setFixedHeight(38)
         pin_apply.clicked.connect(self.save_pin)
@@ -719,12 +694,12 @@ class MainWindow(QMainWindow):
         box.addLayout(pin_row)
         pair_row = QHBoxLayout()
         self.pair_label = QLabel()
-        self.pair_label.setStyleSheet(f"font-size: 18px; font-weight: 700; letter-spacing: 3px; color:{p['accent']};")
-        rotate = QPushButton("轮换配对码")
+        self.pair_label.setObjectName("PairCode")
+        rotate = ActionButton("更换配对码")
         rotate.setObjectName("Ghost")
         rotate.setFixedHeight(38)
         rotate.clicked.connect(self.rotate_pair)
-        qr = QPushButton("显示二维码")
+        qr = ActionButton("显示二维码")
         qr.setObjectName("Soft")
         qr.setFixedHeight(38)
         qr.clicked.connect(self.show_qr)
@@ -737,16 +712,16 @@ class MainWindow(QMainWindow):
         layout.addWidget(card)
 
         # 外观
-        card, box = self._settings_card("外观与启动", "深浅色可在窗口右上角一键切换；关闭窗口默认驻留托盘")
-        self.startup_check = QCheckBox("开机自动启动")
+        card, box = self._settings_card("系统集成", "关闭窗口后，星流将在托盘中运行。")
+        self.startup_check = PreferenceSwitch("开机自动启动", self.theme)
         self.startup_check.clicked.connect(self.toggle_startup)
         box.addWidget(self.startup_check)
-        shell = QPushButton("资源管理器右键")
+        shell = ActionButton("资源管理器右键")
         shell.setObjectName("Ghost")
         shell.setFixedHeight(38)
         shell.clicked.connect(self.register_shell)
         box.addWidget(shell)
-        firewall = QPushButton("配置 Windows 防火墙")
+        firewall = ActionButton("配置 Windows 防火墙")
         firewall.setObjectName("Ghost")
         firewall.setFixedHeight(38)
         firewall.clicked.connect(self.firewall_flow)
@@ -754,19 +729,19 @@ class MainWindow(QMainWindow):
         layout.addWidget(card)
 
         # 关于
-        card, box = self._settings_card("关于与更新")
+        card, box = self._settings_card("关于")
         self.about_label = QLabel(f"{APP_NAME} · {APP_CN}  v{VERSION}")
         self.about_label.setObjectName("Muted")
         box.addWidget(self.about_label)
         update_row = QHBoxLayout()
-        self.update_status = QLabel("点击检查更新，获取最新版本")
+        self.update_status = QLabel("")
         self.update_status.setObjectName("Muted")
         self.update_status.setWordWrap(True)
-        self.update_btn = QPushButton("检查更新")
+        self.update_btn = ActionButton("检查更新")
         self.update_btn.setObjectName("Soft")
         self.update_btn.setFixedHeight(34)
         self.update_btn.clicked.connect(lambda: self.check_updates(manual=True))
-        self.update_download = QPushButton("下载更新")
+        self.update_download = ActionButton("下载更新")
         self.update_download.setObjectName("Primary")
         self.update_download.setFixedHeight(40)
         # 中文按钮在 150% 缩放下会被 QSS 的左右 padding 吃掉文字，给足固定宽度。
@@ -794,6 +769,7 @@ class MainWindow(QMainWindow):
         email.setTextFormat(Qt.TextFormat.RichText)
         email.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         box.addWidget(email)
+        self.about_links = [github, email]
         layout.addWidget(card)
         layout.addStretch(1)
         return scroll
@@ -802,11 +778,15 @@ class MainWindow(QMainWindow):
         card = QFrame()
         card.setObjectName("Card")
         box = QVBoxLayout(card)
-        box.setContentsMargins(16, 14, 16, 14)
+        box.setContentsMargins(24, 20, 24, 20)
         box.setSpacing(8)
         t = QLabel(title)
         t.setObjectName("SectionTitle")
         box.addWidget(t)
+        if sub:
+            hint = QLabel(sub.replace("；", "，"))
+            hint.setObjectName("Muted")
+            box.addWidget(hint)
         return card, box
 
     # ------------------------------------------------------------------
@@ -837,10 +817,7 @@ class MainWindow(QMainWindow):
         except Exception:
             return
         p = palette(self.theme)
-        self.conn_pill.setText("在线")
-        self.conn_pill.setStyleSheet(
-            f"background:{p['mint_soft']}; color:{p['mint']}; border-radius:11px; padding:4px 11px; font-size:14px; font-weight:650;"
-        )
+        self.conn_pill.setText("●  在线")
         if self.node.tls_material:
             prefer = bool(self.config.prefer_https)
             self.scheme_switch.set_prefer(prefer)
@@ -849,14 +826,8 @@ class MainWindow(QMainWindow):
             self.scheme_switch.set_prefer(False)
             self.scheme_switch.setEnabled(False)
             self.scheme_switch.setToolTip("HTTPS 当前不可用")
-        self.hero_meta.setText(
-            f"{self.config.alias}  ·  {self.node.lan_ip}:{self.node.port}  ·  "
-            f"{'HTTPS 可用' if self.node.tls_material else 'HTTP'}  ·  {VERSION}"
-        )
-        self.local_info.setText(
-            f"{self.config.alias}  ·  {self.node.lan_ip}:{self.node.port}  ·  "
-            f"HTTP {self.node.port} · HTTPS {self.node.https_port}"
-        )
+        self.hero_meta.setText(f"{self.config.alias}   ·   {self.node.lan_ip}   ·   v{VERSION}")
+        self.local_info.setText(self.node.web_url(https=bool(self.config.prefer_https and self.node.tls_material)))
         self._refresh_devices(state)
         self._refresh_transfers(state)
         self._refresh_web_state(state)
@@ -948,17 +919,22 @@ class MainWindow(QMainWindow):
 
     def _refresh_web_state(self, state: dict[str, Any]) -> None:
         online = [w for w in state.get("web_sessions", []) if w.get("online")]
-        p = palette(self.theme)
+        was_online = self.web_state.property("connected")
         if online:
             names = "、".join(
                 str(w.get("name") or ("手机" if str(w.get("client") or "web").lower() == "apk" else "网页端设备"))
                 for w in online[:2]
             )
-            self.web_state.setText(f"● {len(online)} 个在线 · {names}")
-            self.web_state.setStyleSheet(f"color:{p['mint']}; font-size:13px; font-weight:650;")
+            self.web_state.setText(f"{len(online)} 台在线")
+            self.web_state.setToolTip(names)
+            self.web_state.setProperty("connected", True)
         else:
-            self.web_state.setText("○ 等待手机连接")
-            self.web_state.setStyleSheet(f"color:{p['text3']}; font-size:13px; font-weight:550;")
+            self.web_state.setText("未连接")
+            self.web_state.setToolTip("")
+            self.web_state.setProperty("connected", False)
+        if was_online != bool(online):
+            self.web_state.style().unpolish(self.web_state)
+            self.web_state.style().polish(self.web_state)
         self.pair_label.setText(self.config.web_pair_code if self.config.web_pairing else "已关闭")
 
     def _refresh_transfers(self, state: dict[str, Any]) -> None:
@@ -1071,6 +1047,9 @@ class MainWindow(QMainWindow):
             if anchor is not None:
                 anchor.setData(Qt.ItemDataRole.UserRole, str(item.get("id") or ""))
         self.history_empty.setVisible(not items)
+        self.history_table.setVisible(bool(items))
+        self.history_clear_btn.setEnabled(bool(items))
+        self.history_delete_btn.setEnabled(bool(items))
 
     def _refresh_settings_state(self) -> None:
         if self._loading_settings:
@@ -1145,6 +1124,8 @@ class MainWindow(QMainWindow):
 
     def _refresh_send_button(self) -> None:
         ok = bool(self.target and self.selected_paths and not self.send_busy)
+        if self.send_btn.isEnabled() != ok:
+            self.send_btn.setIcon(make_icon("send", palette(self.theme)["on_accent" if ok else "text3"], 16))
         self.send_btn.setEnabled(ok)
         self.send_btn.setText("发送中…" if self.send_busy else "发送")
 
@@ -1164,11 +1145,11 @@ class MainWindow(QMainWindow):
             self.showNormal()
         self.raise_()
         self.activateWindow()
-        self.toast(f"已加入预传输队列：{added} 项")
+        self.toast(f"已加入待发送：{added} 项")
         if self.tray:
             self.tray.showMessage(
                 APP_NAME,
-                f"{added} 项已加入预传输队列",
+                f"{added} 项已加入待发送",
                 QSystemTrayIcon.MessageIcon.Information,
                 2200,
             )
@@ -1190,6 +1171,8 @@ class MainWindow(QMainWindow):
         if not added:
             return 0
         self._recompute_selection()
+        if self.selected_paths:
+            QTimer.singleShot(0, lambda: self.send_scroll.ensureWidgetVisible(self.selection_title, 0, 32))
         self._refresh_send_button()
         return added
 
@@ -1231,12 +1214,12 @@ class MainWindow(QMainWindow):
             self.selection_rows.addWidget(row)
         self.selection_card.setVisible(bool(self.selected_paths))
         if self.selection_files:
-            self.selection_title.setText("预传输队列")
+            self.selection_title.setText("待发送")
             self.selection_summary.setText(
                 f"{len(self.selection_files)} 个文件 · {human_size(total)}"
             )
         elif self.selected_paths:
-            self.selection_title.setText("预传输队列")
+            self.selection_title.setText("待发送")
             self.selection_summary.setText(f"{len(self.selected_paths)} 项")
         self._refresh_send_button()
 
@@ -1272,10 +1255,10 @@ class MainWindow(QMainWindow):
         if self.send_busy:
             return
         if not self.target:
-            self.toast("先选择一个目标设备")
+            self.toast("请选择接收设备")
             return
         if not self.selected_paths:
-            self.toast("先选择文件")
+            self.toast("请选择文件")
             return
         pin = ""
         if self.target.get("requires_pin"):
@@ -1298,7 +1281,7 @@ class MainWindow(QMainWindow):
 
     def send_text(self) -> None:
         if not self.target:
-            self.toast("先选择一个目标设备")
+            self.toast("请选择接收设备")
             return
         name = self.target.get("alias") or self.target.get("name") or "设备"
         dlg = TextDialog(name, self.theme, self)
@@ -1318,7 +1301,7 @@ class MainWindow(QMainWindow):
 
     def send_clipboard(self) -> None:
         if not self.target:
-            self.toast("先选择一个目标设备")
+            self.toast("请选择接收设备")
             return
         value = get_clipboard_text()
         if not value:
@@ -1753,38 +1736,53 @@ class MainWindow(QMainWindow):
         self.node.store.save()
         QApplication.instance().setStyleSheet(build_qss(theme))
         self.hero_logo.set_theme(theme)
-        self.hero_title.set_theme(theme)
         self.scheme_switch.set_theme(theme)
         self.nav_capsule.set_theme(theme)
         for btn in self.window_buttons:
             btn.set_theme(theme)
-        self.theme_switch.set_dark(theme == "dark", animate=False)
+        self.theme_switch.set_dark(theme == "dark", animate=True)
         if self._system_backdrop:
             set_backdrop_dark(int(self.winId()), theme == "dark")
         if hasattr(self, "nav_shadow"):
             self.nav_shadow.setColor(QColor(23, 43, 77, 46) if theme == "light" else QColor(0, 0, 0, 140))
         self.update()
         self._apply_icons()
-        self.device_signature = ()
-        self.transfer_signature = ()
-        self._refresh()
+        # Re-tint cached pixmaps and inline styles immediately, without a network
+        # refresh or rebuilding the selected peer, draft queue or scroll position.
+        for toggle in self.findChildren(PreferenceSwitch):
+            toggle.theme = theme
+            toggle.update()
+        for row in self.findChildren(FileRow):
+            row.set_theme(theme)
+        for hint in self.findChildren(EmptyHint):
+            hint.set_theme(theme)
+        for device in self.device_cards.values():
+            device.update_peer(device.peer, theme)
+        for card in self.transfer_cards.values():
+            card.update_transfer(card.transfer, theme)
+        for link in self.about_links:
+            old = palette("light" if theme == "dark" else "dark")["accent"]
+            link.setText(link.text().replace(old, palette(theme)["accent"]))
+        if self.stack.currentIndex() == PAGE_HISTORY:
+            self._load_history()
+        self.centralWidget().update()
         if self._toast:
             self._toast.reposition()
 
     def _apply_icons(self) -> None:
         p = palette(self.theme)
         self.nav_capsule.set_theme(self.theme)
-        self.pick_files_btn.setIcon(make_icon("upload", p["text2"], 15))
+        self.pick_files_btn.setIcon(make_icon("upload", p["on_accent"], 16))
         self.pick_folder_btn.setIcon(make_icon("folder", p["text2"], 15))
         self.text_btn.setIcon(make_icon("text", p["text2"], 15))
         self.clip_btn.setIcon(make_icon("copy", p["text2"], 15))
         self.refresh_btn.setIcon(make_icon("refresh", p["text2"], 15))
-        self.send_btn.setIcon(make_icon("send", "#FFFFFF", 16))
-        self.brand_logo.setPixmap(make_icon("star", p["accent"], 24).pixmap(24, 24))
-        self.brand_logo.setStyleSheet(f"background:{p['accent_soft']}; border-radius:11px;")
+        self.send_btn.setIcon(make_icon("send", p["on_accent" if self.send_btn.isEnabled() else "text3"], 16))
+        self.brand_logo.setPixmap(app_icon().pixmap(32, 32))
+        self.brand_logo.setStyleSheet(f"background:{p['bg_alt']}; border-radius:10px;")
         if hasattr(self, "qr_btn"):
-            self.qr_btn.setIcon(make_icon("qr", p["text"], 15))
-            self.open_btn.setIcon(make_icon("link", p["text2"], 15))
+            self.qr_btn.setIcon(make_icon("qr", p["accent"], 17))
+            self.open_btn.setIcon(make_icon("link", p["accent"], 15))
         if hasattr(self, "phone_icon"):
             self.phone_icon.setPixmap(make_icon("phone", p["accent"], 20).pixmap(20, 20))
             self.phone_icon.setStyleSheet(f"background:{p['accent_soft']}; border-radius:12px;")
@@ -1879,7 +1877,7 @@ class MainWindow(QMainWindow):
 
     def manual_connect(self) -> None:
         dlg = InputDialog(
-            "连接 IP",
+            "通过 IP 连接",
             "对方 IP",
             self.theme,
             placeholder="192.168.1.8:47820",
@@ -1937,6 +1935,13 @@ class MainWindow(QMainWindow):
         if index < 0 or index >= self.stack.count():
             return
         previous = self.stack.currentIndex()
+        old = getattr(self, "_page_group", None)
+        if old is not None and previous != index:
+            old.stop()
+            old.deleteLater()
+            self._page_group = None
+            self.stack.currentWidget().setGraphicsEffect(None)
+            self.stack.currentWidget().setGeometry(self.stack.rect())
         self.stack.setCurrentIndex(index)
         if 0 <= index < len(self.nav_buttons):
             self.nav_capsule.set_current(index)
@@ -1947,25 +1952,25 @@ class MainWindow(QMainWindow):
             self._refresh_settings_state()
         self._apply_icons()
         widget = self.stack.currentWidget()
-        if previous == index or widget is None:
+        if previous == index or widget is None or not motion_enabled():
             return
         direction = 1 if index > previous else -1
         rect = self.stack.rect()
-        start = rect.translated(direction * 64, 10)
+        start = rect.translated(direction * 22, 0)
         widget.setGeometry(start)
         effect = QGraphicsOpacityEffect(widget)
         widget.setGraphicsEffect(effect)
         effect.setOpacity(0.0)
         fade = QPropertyAnimation(effect, b"opacity", self)
-        fade.setDuration(260)
+        fade.setDuration(180)
         fade.setStartValue(0.0)
         fade.setEndValue(1.0)
         fade.setEasingCurve(QEasingCurve.Type.OutCubic)
         slide = QPropertyAnimation(widget, b"geometry", self)
-        slide.setDuration(420)
+        slide.setDuration(260)
         slide.setStartValue(start)
         slide.setEndValue(rect)
-        slide.setEasingCurve(QEasingCurve.Type.OutBack)
+        slide.setEasingCurve(QEasingCurve.Type.OutCubic)
         group = QParallelAnimationGroup(self)
         group.addAnimation(fade)
         group.addAnimation(slide)
@@ -1977,9 +1982,6 @@ class MainWindow(QMainWindow):
                     target.setGraphicsEffect(None)
 
         group.finished.connect(_finish)
-        old = getattr(self, "_page_group", None)
-        if old is not None:
-            old.stop()
         self._page_group = group
         group.start()
 
@@ -2044,6 +2046,15 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
+        if hasattr(self, "hero_logo"):
+            compact = self.height() < 760
+            self.hero_logo.setFixedSize(QSize(148, 85) if compact else QSize(240, 138))
+            self.dropzone.setMinimumHeight(129 if compact else 185)
+            self.hero_layout.setContentsMargins(*((14, 8, 14, 16) if compact else (18, 16, 18, 26)))
+            self.hero_layout.setSpacing(9 if compact else 16)
+            self.phone_layout.setSpacing(5 if compact else 9)
+            self.phone_layout.setContentsMargins(*((22, 12, 22, 12) if compact else (26, 20, 26, 20)))
+            self.scan_heading.setVisible(not compact)
         if self._toast and self._toast.isVisible():
             self._toast.reposition()
         self.update()
@@ -2083,39 +2094,13 @@ class MainWindow(QMainWindow):
         path.addRoundedRect(rect, radius, radius)
         painter.setClipPath(path)
 
-        if self._system_backdrop:
-            # 系统亚克力已提供真实模糊与透景，自绘层保持轻薄，让桌面色彩透出来。
-            alpha_scale = 0.62 if not dark else 0.72
-        else:
-            alpha_scale = 0.985
-        if dark:
-            grad = QLinearGradient(0, 0, self.width(), self.height())
-            grad.setColorAt(0.0, QColor(26, 29, 38, int(238 * alpha_scale)))
-            grad.setColorAt(0.55, QColor(16, 18, 25, int(232 * alpha_scale)))
-            grad.setColorAt(1.0, QColor(17, 29, 29, int(234 * alpha_scale)))
-            painter.fillRect(self.rect(), grad)
-            g1 = QRadialGradient(self.width() * 0.18, -40, self.width() * 0.65)
-            g1.setColorAt(0.0, QColor(84, 150, 255, 34))
-            g1.setColorAt(1.0, QColor(84, 150, 255, 0))
-            painter.fillRect(self.rect(), g1)
-            g2 = QRadialGradient(self.width() * 0.94, self.height() * 1.02, self.width() * 0.55)
-            g2.setColorAt(0.0, QColor(70, 200, 165, 26))
-            g2.setColorAt(1.0, QColor(70, 200, 165, 0))
-            painter.fillRect(self.rect(), g2)
-        else:
-            grad = QLinearGradient(0, 0, self.width(), self.height())
-            grad.setColorAt(0.0, QColor(253, 254, 255, int(238 * alpha_scale)))
-            grad.setColorAt(0.5, QColor(243, 248, 252, int(228 * alpha_scale)))
-            grad.setColorAt(1.0, QColor(236, 245, 243, int(230 * alpha_scale)))
-            painter.fillRect(self.rect(), grad)
-            g1 = QRadialGradient(self.width() * 0.16, -50, self.width() * 0.7)
-            g1.setColorAt(0.0, QColor(125, 190, 255, 44))
-            g1.setColorAt(1.0, QColor(125, 190, 255, 0))
-            painter.fillRect(self.rect(), g1)
-            g2 = QRadialGradient(self.width() * 0.95, self.height() * 1.0, self.width() * 0.55)
-            g2.setColorAt(0.0, QColor(112, 222, 188, 38))
-            g2.setColorAt(1.0, QColor(112, 222, 188, 0))
-            painter.fillRect(self.rect(), g2)
+        base = QColor(p["bg"])
+        base.setAlpha(213 if self._system_backdrop else 254)
+        painter.fillRect(self.rect(), base)
+        wash = QRadialGradient(self.width()*.5, self.height()*1.18, self.width()*.55)
+        wash.setColorAt(0, QColor(96, 154, 249, 34 if dark else 36))
+        wash.setColorAt(1, QColor(96, 154, 249, 0))
+        painter.fillRect(self.rect(), wash)
         painter.setClipping(False)
 
         # 玻璃高光描边 + 顶部反光

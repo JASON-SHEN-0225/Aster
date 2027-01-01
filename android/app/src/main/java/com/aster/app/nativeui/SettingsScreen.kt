@@ -86,17 +86,13 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
     ) {
-        ScreenHeader(
-            eyebrow = "设置",
-            title = "调成你的样子",
-            subtitle = "连接、外观与更新都在这里。",
-        )
+        ScreenHeader(title = "设置")
         Spacer(Modifier.height(18.dp))
 
         // 本机身份
         GlassCard(contentPadding = PaddingValues(18.dp), strong = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StarStream(Modifier.size(48.dp))
+                BrandMark(Modifier.size(44.dp))
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -105,50 +101,33 @@ fun SettingsScreen(
                         color = colors.textPrimary,
                     )
                     Text(
-                        "本机名称 · 电脑上显示的名字",
+                        "设备名称",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                     )
                 }
-                Box(
-                    Modifier
-                        .size(34.dp)
-                        .liquidGlass(
-                            shape = CircleShape,
-                            surface = colors.card,
-                            blur = 4.dp,
-                            refractionHeight = 6.dp,
-                            refractionAmount = 10.dp,
-                            highlight = { Highlight.Ambient },
-                            shadow = null,
-                        )
-                        .clip(CircleShape)
-                        .clickable {
-                            nameInput = state.deviceName
-                            renameError = null
-                            showRename = true
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Rounded.Edit,
-                        contentDescription = "修改名称",
-                        modifier = Modifier.size(15.dp),
-                        tint = colors.textSecondary,
-                    )
-                }
+                LiquidGlassIconButton(
+                    icon = Icons.Rounded.Edit,
+                    contentDescription = "修改设备名称",
+                    iconTint = colors.primaryButton,
+                    onClick = {
+                        nameInput = state.deviceName
+                        renameError = null
+                        showRename = true
+                    },
+                )
             }
         }
 
         Spacer(Modifier.height(14.dp))
 
         // 连接
-        SettingsCard(icon = Icons.Rounded.Devices, title = "连接的电脑") {
+        SettingsCard(icon = Icons.Rounded.Devices, title = "电脑") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         state.server?.device?.alias?.ifBlank { null }
-                            ?: state.webName.ifBlank { "Aster 电脑" },
+                            ?: state.endpoint?.host ?: "电脑",
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary,
                     )
@@ -182,7 +161,7 @@ fun SettingsScreen(
                     onClick = { repo.retryConnection() },
                 )
                 SoftButton(
-                    text = "断开这台电脑",
+                    text = "断开连接",
                     modifier = Modifier.weight(1f),
                     onClick = { showForget = true },
                 )
@@ -206,16 +185,10 @@ fun SettingsScreen(
                     }
                 },
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "空气感米白 / 夜间墨绿，玻璃指示器会滑到选中项。",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textFaint,
-            )
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "液态玻璃折射强度",
+                    "玻璃强度",
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
                     modifier = Modifier.weight(1f),
@@ -231,39 +204,34 @@ fun SettingsScreen(
                 value = glassStrength.coerceIn(0f, 1f),
                 onValueChange = onGlassStrengthChange,
             )
-            Text(
-                "拖动调节按钮、卡片与导航的模糊 / 折射强度，0% 为近纯色。",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textFaint,
-            )
         }
 
         val inbox = state.inboxFiles + state.inboxTexts
         if (inbox > 0) {
             Spacer(Modifier.height(14.dp))
-            SettingsCard(icon = Icons.Rounded.Share, title = "系统分享暂存") {
+            SettingsCard(icon = Icons.Rounded.Share, title = "分享队列") {
                 Text(
-                    "有 $inbox 项分享在等待发送，进入发送页会自动加入待发队列。",
+                    "$inbox 项待发送",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )
                 Spacer(Modifier.height(10.dp))
-                SoftButton(text = "去发送", modifier = Modifier.fillMaxWidth(), onClick = onGoSend)
+                SoftButton(text = "查看队列", modifier = Modifier.fillMaxWidth(), onClick = onGoSend)
             }
         }
 
         Spacer(Modifier.height(14.dp))
 
         // 下载位置
-        SettingsCard(icon = Icons.Rounded.CloudDownload, title = "接收位置") {
+        SettingsCard(icon = Icons.Rounded.CloudDownload, title = "接收目录") {
             Text(
-                state.server?.downloadDir?.ifBlank { "下载/Aster" } ?: "下载/Aster",
+                "电脑   ${state.server?.downloadDir?.ifBlank { null } ?: "未连接"}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "电脑端保存目录；手机接收的文件保存到公共下载/Aster，可在文件管理里找到。",
+                "手机   Download/Aster",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textFaint,
             )
@@ -272,7 +240,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(14.dp))
 
         // 更新
-        SettingsCard(icon = Icons.Rounded.Info, title = "关于与更新") {
+        SettingsCard(icon = Icons.Rounded.Info, title = "关于") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -281,7 +249,7 @@ fun SettingsScreen(
                         color = colors.textPrimary,
                     )
                     Text(
-                        "协议 ${state.server?.protocol?.ifBlank { "v1" } ?: "v1"} · Android 原生",
+                        "协议 ${state.server?.protocol?.ifBlank { "v1" } ?: "v1"} · Android",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                     )
@@ -385,12 +353,14 @@ fun SettingsScreen(
                         onClick = { repo.updates.check() },
                     )
                 }
-                SoftButton(
-                    text = "重新检查",
-                    modifier = Modifier.weight(1f),
-                    enabled = !updateState.checking && !updateState.downloading,
-                    onClick = { repo.updates.check() },
-                )
+                if (updateState.info != null || updateState.readyFile != null) {
+                    SoftButton(
+                        text = "重新检查",
+                        modifier = Modifier.weight(1f),
+                        enabled = !updateState.checking && !updateState.downloading,
+                        onClick = { repo.updates.check() },
+                    )
+                }
             }
             val updateMessage = updateState.error ?: updateState.message ?: message
             if (!updateMessage.isNullOrBlank()) {
@@ -403,14 +373,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Text(
-            "Aster · 局域网直传",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textFaint,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
         Spacer(Modifier.height(130.dp))
     }
 
@@ -425,7 +387,7 @@ fun SettingsScreen(
             text = {
                 Column {
                     Text(
-                        "电脑端会显示这个名字，也用于识别这次配对。",
+                        "电脑将显示此名称。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                     )
@@ -436,7 +398,7 @@ fun SettingsScreen(
                             nameInput = it.take(24)
                             renameError = null
                         },
-                        placeholder = "例如 小 Aster 的手机",
+                        placeholder = "设备名称",
                     )
                     if (renameError != null) {
                         Spacer(Modifier.height(8.dp))
@@ -486,11 +448,11 @@ fun SettingsScreen(
             containerColor = colors.cardStrong,
             shape = RoundedCornerShape(26.dp),
             title = {
-                Text("断开这台电脑？", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                Text("断开连接？", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
             },
             text = {
                 Text(
-                    "只会清空本机保存的配对令牌，不删除手机或电脑上的任何文件。再次连接需要重新输入配对码。",
+                    "断开后需重新配对。已收发的文件会保留。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )
@@ -511,7 +473,7 @@ fun SettingsScreen(
                     onClick = { showForget = false },
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.textSecondary),
                 ) {
-                    Text("保留连接")
+                    Text("取消")
                 }
             },
         )
@@ -531,14 +493,14 @@ private fun SettingsCard(
                 Icon(
                     icon,
                     contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    tint = colors.textFaint,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.primaryButton,
                 )
                 Spacer(Modifier.width(7.dp))
                 Text(
                     title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
                 )
             }
             Spacer(Modifier.height(12.dp))

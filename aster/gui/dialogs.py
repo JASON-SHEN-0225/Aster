@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
     QScrollArea,
     QTextEdit,
     QVBoxLayout,
@@ -22,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .icons import make_icon
+from .motion import ActionButton
 from .theme import palette
 from ..util import human_size, truncate
 
@@ -110,10 +110,10 @@ class ReceiveDialog(BaseDialog):
 
         buttons = QHBoxLayout()
         buttons.addStretch(1)
-        reject = QPushButton("拒绝")
+        reject = ActionButton("拒绝")
         reject.setObjectName("Ghost")
         reject.clicked.connect(self.reject)
-        accept = QPushButton("接收")
+        accept = ActionButton("接收")
         accept.setObjectName("Primary")
         accept.clicked.connect(self.accept)
         buttons.addWidget(reject)
@@ -125,7 +125,7 @@ class TextDialog(BaseDialog):
     def __init__(self, target_name: str, theme: str, parent: Optional[QWidget] = None):
         super().__init__(parent, "发送文本", theme, 520)
         p = palette(theme)
-        title = QLabel("发送文本到电脑")
+        title = QLabel("发送文本")
         title.setStyleSheet("font-size: 17px; font-weight: 650;")
         target = QLabel(f"目标：{target_name}")
         target.setObjectName("Muted")
@@ -141,10 +141,10 @@ class TextDialog(BaseDialog):
         self.count.setObjectName("Small")
         row.addWidget(self.count)
         row.addStretch(1)
-        cancel = QPushButton("取消")
+        cancel = ActionButton("取消")
         cancel.setObjectName("Ghost")
         cancel.clicked.connect(self.reject)
-        send = QPushButton("发送")
+        send = ActionButton("发送")
         send.setObjectName("Primary")
         send.clicked.connect(self.accept)
         row.addWidget(cancel)
@@ -182,10 +182,10 @@ class InputDialog(BaseDialog):
         self.root.addWidget(self.edit)
         row = QHBoxLayout()
         row.addStretch(1)
-        cancel = QPushButton("取消")
+        cancel = ActionButton("取消")
         cancel.setObjectName("Ghost")
         cancel.clicked.connect(self.reject)
-        ok = QPushButton("确定")
+        ok = ActionButton("确定")
         ok.setObjectName("Primary")
         ok.clicked.connect(self.accept)
         row.addWidget(cancel)
@@ -203,15 +203,14 @@ class QRDialog(BaseDialog):
         p = palette(theme)
         self.node = node
         cfg = node.config
-        title = QLabel("用手机扫码连接")
+        title = QLabel("扫码连接")
         title.setStyleSheet("font-size: 19px; font-weight: 700;")
         self.root.addWidget(title)
 
         preferred = cfg.prefer_https and bool(node.tls_material)
-        url = node.pair_url()
         qr_label = QLabel()
         qr_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        qr_label.setPixmap(self._make_qr(url, p["accent"]))
+        qr_label.setPixmap(self._make_qr(node.pair_url()))
         self.root.addWidget(qr_label)
 
         code = cfg.web_pair_code if cfg.web_pairing else "已关闭"
@@ -231,7 +230,7 @@ class QRDialog(BaseDialog):
             val = QLabel(value)
             val.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             val.setStyleSheet("font-size: 11.5px;")
-            copy = QPushButton("复制")
+            copy = ActionButton("复制")
             copy.setObjectName("Ghost")
             copy.setFixedSize(48, 28)
             copy.setStyleSheet("padding: 2px 4px; font-size: 11.5px;")
@@ -248,13 +247,13 @@ class QRDialog(BaseDialog):
             self.root.addWidget(fp)
 
         buttons = QHBoxLayout()
-        open_btn = QPushButton("打开浏览器")
+        open_btn = ActionButton("打开浏览器")
         open_btn.setObjectName("Ghost")
-        open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(url)))
-        rotate = QPushButton("轮换配对码")
+        open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(node.pair_url())))
+        rotate = ActionButton("更换配对码")
         rotate.setObjectName("Ghost")
         rotate.clicked.connect(self._rotate)
-        close = QPushButton("完成")
+        close = ActionButton("完成")
         close.setObjectName("Primary")
         close.clicked.connect(self.accept)
         buttons.addWidget(open_btn)
@@ -265,15 +264,15 @@ class QRDialog(BaseDialog):
         self._qr_label = qr_label
         self._code_label = code_label
 
-    def _make_qr(self, data: str, color: str) -> QPixmap:
+    def _make_qr(self, data: str) -> QPixmap:
         try:
             import qrcode
             from PIL import Image
 
-            qr = qrcode.QRCode(border=2, box_size=8)
+            qr = qrcode.QRCode(border=4, box_size=8)
             qr.add_data(data)
             qr.make(fit=True)
-            image = qr.make_image(fill_color=color, back_color="white").convert("RGB")
+            image = qr.make_image(fill_color="#102848", back_color="white").convert("RGB")
             buf = io.BytesIO()
             image.save(buf, format="PNG")
             pix = QPixmap()
@@ -290,5 +289,4 @@ class QRDialog(BaseDialog):
     def _rotate(self) -> None:
         code = self.node.rotate_pair_code()
         self._code_label.setText(f"配对码  {code}")
-        if self.node.tls_material:
-            self._qr_label.setPixmap(self._make_qr(self.node.pair_url(), palette(self.theme)["accent"]))
+        self._qr_label.setPixmap(self._make_qr(self.node.pair_url()))

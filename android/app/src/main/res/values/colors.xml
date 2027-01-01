@@ -15,6 +15,6 @@
     <color name="aster_error">#FF7A85</color>
     <color name="aster_white">#FFFFFF</color>
     <color name="aster_transparent">#00000000</color>
-    <color name="icon_bg">#E8EFEF</color>
-    <color name="icon_bg_light">#F5F8F7</color>
+    <color name="icon_bg">#14171E</color>
+    <color name="icon_bg_light">#14171E</color>
 </resources>

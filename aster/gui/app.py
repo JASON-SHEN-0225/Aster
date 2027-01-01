@@ -88,7 +88,7 @@ def run_gui(argv: list[str] | None = None) -> int:
     except Exception:
         pass
     font = QFont()
-    font.setFamily("Segoe UI Variable")
+    font.setFamilies(["Segoe UI Variable Text", "MiSans", "Noto Sans SC", "Microsoft YaHei UI"])
     font.setPointSize(10)
     app.setFont(font)
 

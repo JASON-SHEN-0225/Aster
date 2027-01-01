@@ -66,11 +66,7 @@ fun HistoryScreen(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Box(Modifier.weight(1f)) {
-                    ScreenHeader(
-                        eyebrow = "历史",
-                        title = "来往记录",
-                        subtitle = "发送与接收的完整记录，只保存在这台电脑上。",
-                    )
+                    ScreenHeader(title = "历史")
                 }
                 if (history.isNotEmpty()) {
                     TextButton(onClick = onClear) { Text("清空") }
@@ -85,8 +81,7 @@ fun HistoryScreen(
             item {
                 Spacer(Modifier.height(26.dp))
                 EmptyState(
-                    title = if (filter == 0) "还没有传输记录" else "这里还是空的",
-                    subtitle = "发出或收下第一个文件后，记录会出现在这里。",
+                    title = when (filter) { 1 -> "暂无发送记录"; 2 -> "暂无接收记录"; else -> "暂无传输记录" },
                     icon = {
                         Icon(
                             Icons.Rounded.History,

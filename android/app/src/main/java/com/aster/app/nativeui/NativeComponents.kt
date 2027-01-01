@@ -16,8 +16,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -66,13 +64,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import com.kyant.backdrop.backdrops.rememberBackdrop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -81,8 +82,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -118,23 +117,16 @@ enum class NativeTab(val label: String, val icon: ImageVector) {
 
 @Composable
 fun ScreenHeader(
-    eyebrow: String,
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().padding(top = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(
-                eyebrow.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = AsterTheme.colors.textFaint,
-            )
-            Spacer(Modifier.height(6.dp))
             Text(
                 title,
                 style = MaterialTheme.typography.headlineMedium,
@@ -208,14 +200,14 @@ private val NavSlotTab = arrayOf<NativeTab?>(
     NativeTab.History,
     NativeTab.Settings,
 )
-private val NavTabSlots = listOf(0, 1, 3, 4)
+
 
 /**
  * 底部悬浮液态玻璃胶囊导航（按 AndroidLiquidGlass 官方 LiquidBottomTabs 方案实现）：
- * - 整条胶囊采样页面内容；选中指示器采样「页面 + 图标层」两个 backdrop，所以选中图标是青玉色玻璃折射后的放大量，不会再出现重影；
+ * - 整条胶囊采样页面内容；选中指示器采样「页面 + 图标层」两个 backdrop，所以选中图标是蓝色玻璃折射后的放大量，不会再出现重影；
  * - 指示器按在胶囊上时出现 iOS 同款边缘色散（chromaticAberration）、高光、阴影与内阴影，松手回弹；
  * - 可左右拖动选择 tab，自动吸附最近的 tab；点击 tab 也有弹簧放大动画；
- * - 中间“+”是青绿玻璃按钮，用来快捷选择文件并跳到发送页。
+ * - 中间“+”是蓝色玻璃按钮，用来快捷选择文件并跳到发送页。
  */
 @Composable
 fun FloatingBottomNav(
@@ -233,7 +225,9 @@ fun FloatingBottomNav(
         pageBackdrop != null -> pageBackdrop
         else -> host
     }
+    val railBackdrop = rememberLayerBackdrop()
     val tabsBackdrop = rememberLayerBackdrop()
+    val tuning = LocalGlassTuning.current
     val plusBackdrop = rememberLayerBackdrop()
     val selectedSlot = NavSlotTab.indexOf(current).takeIf { it >= 0 } ?: 0
     val latestSelectedSlot by rememberUpdatedState(selectedSlot)
@@ -245,7 +239,9 @@ fun FloatingBottomNav(
     val scaleAnimX = remember { Animatable(1f) }
     val scaleAnimY = remember { Animatable(1f) }
     // 指针在 Tab 间拖动时，速度驱动指示器横向拉伸/纵向压扁；松手后速度弹簧回落。
-    val velocity = remember { Animatable(0f) }
+    val motion = rememberControlMotion()
+    var tracking by remember { mutableStateOf(false) }
+    var quickPressed by remember { mutableStateOf(false) }
     // 拖动时胶囊底栏跟随方向最多让位 5dp（官方 LiquidBottomTabs 的 panelOffset 逻辑）。
     val panelOffset = remember { Animatable(0f) }
     var gestureActive by remember { mutableStateOf(false) }
@@ -256,26 +252,24 @@ fun FloatingBottomNav(
     val pressReleaseSpec = spring<Float>(dampingRatio = 0.9f, stiffness = 620f, visibilityThreshold = 0.001f)
     val scaleXSpec = spring<Float>(dampingRatio = 0.62f, stiffness = 520f, visibilityThreshold = 0.001f)
     val scaleYSpec = spring<Float>(dampingRatio = 0.70f, stiffness = 520f, visibilityThreshold = 0.001f)
-    val dragFollowSpec = spring<Float>(dampingRatio = 0.74f, stiffness = 540f, visibilityThreshold = 0.001f)
     // 松手/点按的滑行弹簧：略微过冲后尽快落定，避免约 1 秒才提交页面切换。
     val flingSpec = spring<Float>(dampingRatio = 0.66f, stiffness = 560f, visibilityThreshold = 0.025f)
     val returnSpec = spring<Float>(dampingRatio = 0.74f, stiffness = 520f, visibilityThreshold = 0.01f)
-    val velocitySpec = spring<Float>(dampingRatio = 0.50f, stiffness = 300f, visibilityThreshold = 0.05f)
     val panelReturnSpec = spring<Float>(dampingRatio = 0.86f, stiffness = 300f, visibilityThreshold = 0.5f)
-    val pressedScale = 1.44f
+    val pressedScale = 1.34f
 
     // 触摸瞬间就弹开：高刚度弹簧在约 60~90ms 内把指示器放大到透镜形态，不等待长按。
     fun growLens() {
         scope.launch { press.animateTo(1f, pressGrowSpec) }
         scope.launch { scaleAnimX.animateTo(pressedScale, growSpec) }
-        scope.launch { scaleAnimY.animateTo(pressedScale, growSpec) }
+        scope.launch { scaleAnimY.animateTo(1.31f, growSpec) }
     }
 
     fun shrinkLens() {
         scope.launch { press.animateTo(0f, pressReleaseSpec) }
         scope.launch { scaleAnimX.animateTo(1f, scaleXSpec) }
         scope.launch { scaleAnimY.animateTo(1f, scaleYSpec) }
-        scope.launch { velocity.animateTo(0f, velocitySpec) }
+        tracking = false
     }
 
     fun beginGesture() {
@@ -283,6 +277,8 @@ fun FloatingBottomNav(
         sequenceJob = null
         flying = false
         gestureActive = true
+        motion.cancel()
+        tracking = false
         growLens()
     }
 
@@ -290,25 +286,25 @@ fun FloatingBottomNav(
         sequenceJob?.cancel()
         gestureActive = false
         flying = false
+        motion.cancel()
         scope.launch { panelOffset.animateTo(0f, panelReturnSpec) }
         scope.launch {
             offset.animateTo(
                 latestSelectedSlot.toFloat(),
                 returnSpec,
-                initialVelocity = (velocity.value * 0.35f).coerceIn(-5f, 5f),
+                initialVelocity = 0f,
             )
         }
         shrinkLens()
     }
 
-    // 直接点按：先完成放大（等缩放达到 94%，最多等 180ms），再带惯性丝滑飞到目标，
+    // 直接点按：先完成放大（等缩放达到 94%，最多等 115ms），再带惯性丝滑飞到目标，
     // 到达后才提交选中并缩小；中途再次按下会取消旧序列并从当前位置继续。
     fun finishTap(slot: Int) {
         val tab = NavSlotTab.getOrNull(slot)
         if (tab == null) {
+            cancelGesture()
             latestOnQuickSend()
-            gestureActive = false
-            shrinkLens()
             return
         }
         val currentNow = latestSelectedSlot
@@ -319,7 +315,7 @@ fun FloatingBottomNav(
                     offset.animateTo(
                         currentNow.toFloat(),
                         returnSpec,
-                        initialVelocity = (velocity.value * 0.35f).coerceIn(-5f, 5f),
+                        initialVelocity = 0f,
                     )
                     shrinkLens()
                 }
@@ -329,30 +325,34 @@ fun FloatingBottomNav(
             return
         }
         sequenceJob = scope.launch {
-            withTimeoutOrNull(180) {
+            withTimeoutOrNull(115) {
                 snapshotFlow { minOf(scaleAnimX.value, scaleAnimY.value) }
                     .first { it >= pressedScale * 0.94f }
             }
             flying = true
-            offset.animateTo(slot.toFloat(), flingSpec)
+            var arrived = false
+            offset.animateTo(slot.toFloat(), flingSpec) {
+                if (!arrived && abs(value - slot) < .085f) {
+                    arrived = true
+                    if (slot != latestSelectedSlot) latestOnSelect(tab)
+                    shrinkLens()
+                }
+            }
+            if (!arrived) {
+                latestOnSelect(tab)
+                shrinkLens()
+            }
             flying = false
-            if (slot != latestSelectedSlot) latestOnSelect(tab)
             gestureActive = false
-            shrinkLens()
         }
     }
 
     // 松手：立即提交新页面并开始缩小，同时把拖动速度注入弹簧做惯性吸附，
     // 视觉上不再等待弹簧完全停稳才切换页面（避免松手后约 1 秒的迟滞感）。
-    fun finishDrag(follow: Float) {
+    fun finishDrag(follow: Float, fingerSpeed: Float) {
         val currentNow = latestSelectedSlot
-        val flingVelocity = (velocity.value * 0.46f).coerceIn(-6f, 6f)
-        // 手指滑动时带一点速度预测：快速甩动会自然落到下一个槽；中间“+”不是选中页，跳过它落到较近一侧。
-        val projected = follow + velocity.value * 0.06f
-        var targetSlot = projected.roundToInt().coerceIn(0, NavSlotTab.size - 1)
-        if (NavSlotTab.getOrNull(targetSlot) == null) {
-            targetSlot = if (projected < 2f) 1 else 3
-        }
+        val flingVelocity = (fingerSpeed * .46f).coerceIn(-7f, 7f)
+        val targetSlot = landingSlot(follow, fingerSpeed)
         val tab = NavSlotTab[targetSlot]
         if (tab != null && targetSlot != currentNow) latestOnSelect(tab)
         sequenceJob = scope.launch {
@@ -381,40 +381,36 @@ fun FloatingBottomNav(
         }
     }
 
-    // 持续对指示器真实位移做测速，驱动拉伸/压扁；停住后速度归零。
-    LaunchedEffect(Unit) {
-        val tracker = VelocityTracker()
-        snapshotFlow { offset.value }.collect { value ->
-            tracker.addPosition(System.nanoTime() / 1_000_000L, Offset(value, 0f))
-            val target = tracker.calculateVelocity().x.coerceIn(-16f, 16f)
-            launch { velocity.animateTo(target, velocitySpec) }
-        }
-    }
-
+    // Pointer speed decays while stationary. Spring speed drives the tap and release phases.
+    val stretch by animateFloatAsState(
+        targetValue = lensStretch(if (tracking) motion.speed else offset.velocity),
+        animationSpec = spring(dampingRatio = .78f, stiffness = 940f),
+        label = "lens stretch",
+    )
     val barSurface = if (colors.isDark) {
-        Color(0xFF0C1110).copy(alpha = 0.42f)
+        Color(0xFF191A1E).copy(alpha = 0.72f)
     } else {
-        Color(0xFFFCFDFC).copy(alpha = 0.42f)
+        Color.White.copy(alpha = 0.74f)
     }
     val tabTint = if (colors.isDark) Color.White.copy(alpha = 0.92f) else colors.textSecondary
 
     BoxWithConstraints(
         modifier = modifier
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .fillMaxWidth()
             .height(NavBarHeight)
             .pointerInput(NavSlotTab.size) {
-                val insetPx = NavBarInset.toPx()
-                val slotWidthPx = ((size.width - insetPx * 2f) / NavSlotTab.size).coerceAtLeast(1f)
-                fun slotAt(x: Float): Int =
-                    ((x - insetPx) / slotWidthPx).toInt().coerceIn(0, NavSlotTab.size - 1)
-                fun valueAt(x: Float): Float = ((x - insetPx) / slotWidthPx - 0.5f)
-                    .coerceIn(0f, (NavSlotTab.size - 1).toFloat())
-
                 awaitEachGesture {
+                    val insetPx = NavBarInset.toPx()
+                    val slotWidthPx = ((size.width - insetPx * 2f) / NavSlotTab.size).coerceAtLeast(1f)
+                    fun slotAt(x: Float): Int =
+                        ((x - insetPx) / slotWidthPx).toInt().coerceIn(0, NavSlotTab.size - 1)
+                    fun valueAt(x: Float): Float = ((x - insetPx) / slotWidthPx - 0.5f)
+                        .coerceIn(0f, (NavSlotTab.size - 1).toFloat())
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val downSlot = slotAt(down.position.x)
+                    quickPressed = NavSlotTab[downSlot] == null
                     beginGesture()
                     var completed = false
                     try {
@@ -427,27 +423,36 @@ fun FloatingBottomNav(
                             completed = true
                             return@awaitEachGesture
                         }
-                        var follow = valueAt(down.position.x)
-                        scope.launch { offset.animateTo(follow, dragFollowSpec) }
-                        val dragged = drag(slopChange.id) { change ->
-                            val delta = change.positionChange()
-                            follow = valueAt(change.position.x)
+                        quickPressed = false
+                        motion.begin(down.position.x / slotWidthPx, down.uptimeMillis)
+                        var follow = valueAt(slopChange.position.x)
+                        tracking = true
+                        fun move(time: Long, position: Offset, dx: Float) {
+                            motion.move(position.x / slotWidthPx, time)
+                            follow = valueAt(position.x)
+                            val target = follow
                             scope.launch {
-                                panelOffset.snapTo(
-                                    (panelOffset.value + delta.x).coerceIn(-size.width * 0.9f, size.width * 0.9f)
-                                )
-                                offset.animateTo(follow, dragFollowSpec)
+                                offset.snapTo(target)
+                                panelOffset.snapTo((panelOffset.value + dx).coerceIn(-slotWidthPx, slotWidthPx))
                             }
+                        }
+                        move(slopChange.uptimeMillis, slopChange.position, slopChange.position.x - down.position.x)
+                        val dragged = drag(slopChange.id) { change ->
+                            move(change.uptimeMillis, change.position, change.positionChange().x)
                             change.consume()
                         }
                         if (dragged) {
-                            finishDrag(follow)
+                            val up = currentEvent.changes.firstOrNull { it.id == slopChange.id }
+                            val velocity = motion.release(up?.uptimeMillis ?: currentEvent.changes.first().uptimeMillis)
+                            finishDrag(up?.let { valueAt(it.position.x) } ?: follow, velocity)
                         } else {
                             cancelGesture()
                         }
                         completed = true
                     } finally {
+                        quickPressed = false
                         if (!completed) {
+                            motion.cancel()
                             gestureActive = false
                             flying = false
                             scope.launch { panelOffset.animateTo(0f, panelReturnSpec) }
@@ -459,10 +464,11 @@ fun FloatingBottomNav(
         contentAlignment = Alignment.TopStart,
     ) {
         val tabWidth = (maxWidth - NavBarInset * 2f) / NavSlotTab.size
-        val activeSlot = offset.value
-        val p = press.value
+        val drift = motion.displacement
+        val activeSlot = (offset.value + .19f * drift).coerceIn(-.04f, 4.04f)
+        val p = press.value.coerceIn(0f, 1f)
         val widthPx = constraints.maxWidth.coerceAtLeast(1).toFloat()
-        val fraction = (panelOffset.value / widthPx).coerceIn(-1f, 1f)
+        val fraction = (panelOffset.value * 5f / widthPx).coerceIn(-1f, 1f)
         // 官方 LiquidBottomTabs 的 panelOffset：Tab 栏随拖动方向让位，最大 5dp，松手回弹。
         val panelShift = with(LocalDensity.current) { 5.dp.toPx() } * fraction.sign * EaseOut.transform(abs(fraction))
 
@@ -472,13 +478,10 @@ fun FloatingBottomNav(
                 shape = { GlassCapsule },
                 effects = {
                     vibrancy()
-                    blur(12.dp.toPx())
-                    lens(30.dp.toPx(), 30.dp.toPx(), chromaticAberration = true)
-                },
-                layerBlock = {
-                    val sc = 1f + 14.dp.toPx() / size.width.coerceAtLeast(1f) * p
-                    this.scaleX = sc
-                    this.scaleY = sc
+                    blur(10.dp.toPx())
+                    if (tuning.strength > .01f) {
+                        lens(12.dp.toPx(), 14.dp.toPx() * tuning.strength, chromaticAberration = tuning.strength > .05f)
+                    }
                 },
                 highlight = { Highlight.Default.copy(alpha = if (colors.isDark) 0.82f else 0.95f) },
                 shadow = {
@@ -488,33 +491,39 @@ fun FloatingBottomNav(
                         color = Color.Black.copy(alpha = if (colors.isDark) 0.44f else 0.16f),
                     )
                 },
-                onDrawSurface = { drawRect(barSurface) },
-            )
+            ).background(barSurface, GlassCapsule)
         } else {
             Modifier
                 .clip(GlassCapsule)
                 .background(barSurface)
         }
 
-        // 1. 可交互的主导航条：整条胶囊实时折射下面的页面内容。
+        // Keep the frosted rail separate from its glyphs. A lens crossing a scrolling
+        // paragraph must sample the blurred rail, not the sharp text under the controls.
+        Box(
+            Modifier.fillMaxSize()
+                .graphicsLayer { translationX = panelShift }
+                .layerBackdrop(railBackdrop)
+                .then(barGlass),
+        )
         NavSlotsRow(
             colors = colors,
             current = current,
             activeTransfers = activeTransfers,
-            interactive = false,
-            onSelect = {},
+            interactive = true,
+            onSelect = onSelect,
             onQuickSend = onQuickSend,
+            quickPressed = quickPressed,
             backdrop = backdrop,
             plusBackdrop = plusBackdrop,
             tint = tabTint,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationX = panelShift }
-                .then(barGlass)
                 .padding(NavBarInset),
         )
 
-        // 2. 隐藏的青玉色图标层：只用于给选中指示器提供“放大并染色”的图标/文字源，不直接显示。
+        // 2. 隐藏的蓝色图标层：只用于给选中指示器提供“放大并染色”的图标/文字源，不直接显示。
         Row(
             modifier = Modifier
                 .clearAndSetSemantics {}
@@ -524,7 +533,6 @@ fun FloatingBottomNav(
                 .padding(NavBarInset)
                 .graphicsLayer {
                     translationX = panelShift
-                    colorFilter = ColorFilter.tint(colors.jade)
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -535,11 +543,11 @@ fun FloatingBottomNav(
                     NavTabSlot(
                         tab = tab,
                         selected = false,
-                        showBadge = false,
+                        showBadge = tab == NativeTab.Receive && activeTransfers > 0,
                         interactive = false,
                         onSelect = {},
                         colors = colors,
-                        tint = tabTint,
+                        tint = colors.primaryButton,
                     )
                 }
             }
@@ -547,11 +555,13 @@ fun FloatingBottomNav(
 
         // 3. 选中/拖动指示器：采样页面 + 图标层，按下时透镜 + 色散 + 高光/内阴影，就是 iOS 那种四周带折射光的水滴。
         val iconPlusBackdrop = rememberCombinedBackdrop(tabsBackdrop, plusBackdrop)
-        val indicatorBackdrop: Backdrop = if (backdrop != null) {
-            rememberCombinedBackdrop(backdrop, iconPlusBackdrop)
-        } else {
-            iconPlusBackdrop
+        // Enlarge around the moving lens center, including neighboring glyphs and the + slot.
+        val magnified = rememberBackdrop(iconPlusBackdrop) { draw ->
+            val zoom = 1.02f + .10f * press.value * tuning.strength
+            scale(scaleX = zoom, scaleY = zoom) { draw() }
         }
+        val frosted = if (backdrop != null) rememberCombinedBackdrop(backdrop, railBackdrop) else railBackdrop
+        val indicatorBackdrop = rememberCombinedBackdrop(frosted, magnified)
         val indicatorModifier = Modifier
             .offset {
                 IntOffset(
@@ -567,12 +577,12 @@ fun FloatingBottomNav(
                 shape = { GlassCapsule },
                 effects = {
                     lens(
-                        refractionHeight = (10.dp.toPx() + 5.dp.toPx() * p),
-                        refractionAmount = (16.dp.toPx() + 9.dp.toPx() * p),
-                        chromaticAberration = true,
+                        refractionHeight = (6.dp.toPx() + 4.dp.toPx() * p),
+                        refractionAmount = (8.dp.toPx() + 12.dp.toPx() * p) * (.12f + 1.38f * tuning.strength),
+                        chromaticAberration = tuning.strength > .05f,
                     )
                 },
-                highlight = { Highlight.Default.copy(alpha = p) },
+                highlight = { Highlight.Default.copy(alpha = .38f + .60f * p) },
                 shadow = {
                     Shadow(
                         radius = 10.dp,
@@ -580,23 +590,16 @@ fun FloatingBottomNav(
                         color = Color.Black.copy(alpha = 0.26f * p),
                     )
                 },
-                innerShadow = { InnerShadow(radius = 8.dp * p, alpha = p) },
+                innerShadow = { InnerShadow(radius = 2.dp + 4.dp * p, alpha = .1f + .30f * p) },
                 layerBlock = {
                     // 参考官方 DampedDragAnimation：按指示器真实移动速度横向拉伸、纵向压扁，停下后回弹。
-                    val v = velocity.value / 10f
-                    this.scaleX = scaleAnimX.value / (1f - (v * 0.75f).coerceIn(-0.2f, 0.2f))
-                    this.scaleY = scaleAnimY.value * (1f - (v * 0.25f).coerceIn(-0.2f, 0.2f))
-                },
-                onDrawSurface = {
-                    drawRect(
-                        if (colors.isDark) Color.White.copy(alpha = 0.11f) else Color.Black.copy(alpha = 0.08f),
-                        alpha = 1f - p,
-                    )
-                    drawRect(
-                        if (colors.isDark) Color.White.copy(alpha = 0.06f * p) else Color.Black.copy(alpha = 0.03f * p),
-                    )
+                    val edge = minOf(activeSlot, 4f - activeSlot).coerceIn(0f, 1f)
+                    scaleX = (scaleAnimX.value + .32f * stretch + .14f * abs(drift)).coerceAtMost(1.29f + .45f * edge)
+                    scaleY = scaleAnimY.value * (1f - .10f * stretch - .065f * abs(drift))
                 },
             )
+                .background(colors.primaryButton.copy(alpha = .105f - .078f * p), GlassCapsule)
+                .background(Color.White.copy(alpha = if (colors.isDark) .052f else .055f), GlassCapsule)
         } else {
             Modifier
                 .clip(GlassCapsule)
@@ -614,6 +617,7 @@ private fun NavSlotsRow(
     interactive: Boolean,
     onSelect: (NativeTab) -> Unit,
     onQuickSend: (() -> Unit)?,
+    quickPressed: Boolean,
     backdrop: Backdrop?,
     plusBackdrop: LayerBackdrop? = null,
     tint: Color,
@@ -628,6 +632,7 @@ private fun NavSlotsRow(
                 QuickSendSlot(
                     interactive = interactive,
                     onClick = onQuickSend,
+                    pressed = quickPressed,
                     backdrop = backdrop,
                     plusBackdrop = plusBackdrop,
                     colors = colors,
@@ -658,14 +663,11 @@ private fun RowScope.NavTabSlot(
     tint: Color,
 ) {
     val clickableModifier = if (interactive) {
-        Modifier
-            .clip(GlassCapsule)
-            .clickable(
-                interactionSource = null,
-                indication = null,
-                role = Role.Tab,
-            ) { onSelect(tab) }
-            .semantics { this.selected = selected }
+        Modifier.semantics(mergeDescendants = true) {
+            role = Role.Tab
+            this.selected = selected
+            onClick { onSelect(tab); true }
+        }
     } else {
         Modifier
     }
@@ -680,8 +682,8 @@ private fun RowScope.NavTabSlot(
         Box {
             Icon(
                 imageVector = tab.icon,
-                contentDescription = if (interactive) tab.label else null,
-                modifier = Modifier.size(21.dp),
+                contentDescription = null,
+                modifier = Modifier.size(23.dp),
                 tint = tint,
             )
             if (showBadge) {
@@ -698,8 +700,8 @@ private fun RowScope.NavTabSlot(
         Text(
             text = tab.label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
                 letterSpacing = 0.2.sp,
             ),
             fontWeight = FontWeight.Medium,
@@ -711,16 +713,20 @@ private fun RowScope.NavTabSlot(
 
 @Composable
 private fun RowScope.QuickSendSlot(
+    pressed: Boolean,
     interactive: Boolean,
     onClick: (() -> Unit)?,
     backdrop: Backdrop?,
     plusBackdrop: LayerBackdrop?,
     colors: AsterColors,
 ) {
+    val squeeze by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = if (pressed) .84f else .48f, stiffness = 760f),
+        label = "quickSendPress",
+    )
     val gradient = Brush.linearGradient(
-        colors = listOf(Color(0xFF5EDFC4), Color(0xFF28A98D)),
-        start = Offset.Zero,
-        end = Offset(48f, 40f),
+        colors = listOf(Color(0xFF52B9FF), Color(0xFF086BE5)),
     )
     val glassModifier = if (backdrop != null) {
         Modifier.drawBackdrop(
@@ -750,8 +756,7 @@ private fun RowScope.QuickSendSlot(
                     alpha = 0.25f,
                 )
             },
-            onDrawSurface = { drawRect(brush = gradient) },
-        )
+        ).background(gradient, GlassCapsule)
     } else {
         Modifier
             .clip(GlassCapsule)
@@ -766,6 +771,15 @@ private fun RowScope.QuickSendSlot(
         Box(
             modifier = Modifier
                 .size(width = 48.dp, height = 40.dp)
+                .graphicsLayer {
+                    scaleX = 1f - squeeze * .08f
+                    scaleY = 1f - squeeze * .16f
+                }
+                .then(if (interactive) Modifier.semantics {
+                    role = Role.Button
+                    contentDescription = "快捷发送文件"
+                    onClick { onClick?.invoke(); true }
+                } else Modifier)
                 .then(if (plusBackdrop != null) Modifier.layerBackdrop(plusBackdrop) else Modifier)
                 .then(glassModifier)
                 .clip(GlassCapsule),
@@ -773,7 +787,7 @@ private fun RowScope.QuickSendSlot(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,
-                contentDescription = if (interactive) "快捷发送文件" else null,
+                contentDescription = null,
                 modifier = Modifier.size(24.dp),
                 tint = Color.White,
             )
@@ -849,14 +863,14 @@ fun GlassTextField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = AsterTheme.colors
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         singleLine = singleLine,
         textStyle = textStyle.copy(color = colors.textPrimary, textAlign = textAlign),
-        cursorBrush = SolidColor(colors.jade),
+        cursorBrush = SolidColor(colors.primaryButton),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         decorationBox = { inner ->

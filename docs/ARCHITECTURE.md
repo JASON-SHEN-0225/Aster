@@ -1,3 +1,14 @@
+# Aster 4.2.1 架构补充
+
+当前桌面节点在 aster/server.py，承担 HTTP、HTTPS、发现和配对。手机网页从 aster/webui/ 提供，Android 通过 NativeApi 直接访问同一节点，官网 website/ 独立部署。此次界面改动沿用协议 v1。
+
+- 桌面界面由 MainWindow 管理四个页面。BottomNav 在 Qt 内缓存两层图文，aster/gui/lens.py 对镜片内的小图按通道进行网格映射。Pillow 为桌面运行时依赖。系统 DWM 材质与控件内折射分开处理。`motion.py` 提供拖动采样、按钮绘制与设置开关。切换主题时同步更新图标、表格、设备、任务及待发文件，保留选择。
+- Android 启动入口为 nativeui.NativeActivity。MainScaffold 记录页面，NativeComponents 记录磨砂轨道、标签和加号，`NavigationMotion.kt` 处理松手落点及速度形变。`DragDynamics.kt` 区分稳定移动、减速与停顿，`ControlMotion.kt` 驱动镜片回弹。玻璃底色由 Compose 内容层绘制，与文字共用主题状态。
+- 手机网页的 dock.js 保留原按钮和点击事件，通过指针捕获、裁剪副本和 CSS 变换实现拖动与局部放大。底栏、发送类型和主题选择共用一套指针处理。`sw.js` 缓存标记为 `aster-shell-v12-4.2.1`。
+- `tools/make_icon.py` 保存双向标识的矢量路径，生成桌面图标、手机网页图标、Android 启动图标和通知图标。官网存在时同步 SVG，运行 `website/tools/make_assets.py` 可更新分享图、图标和预览图。
+
+以下保留 2.0 架构说明，旧侧栏和 APK WebView 仅作历史参考。
+
 # Aster 2.0 架构
 
 ## 总览

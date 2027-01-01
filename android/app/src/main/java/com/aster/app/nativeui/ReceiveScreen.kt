@@ -104,11 +104,7 @@ fun ReceiveScreen(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 130.dp),
     ) {
         item {
-            ScreenHeader(
-                eyebrow = "接收",
-                title = "从电脑收下",
-                subtitle = "文件保存到手机 Download/Aster；文本自动复制",
-            )
+            ScreenHeader(title = "接收")
             Spacer(Modifier.height(4.dp))
         }
 
@@ -175,7 +171,7 @@ fun ReceiveScreen(
         if (texts.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(16.dp))
-                SectionLabel("电脑发来的文本")
+                SectionLabel("收到的文本")
                 Spacer(Modifier.height(8.dp))
             }
             items(texts, key = { "text-${it.id}" }) { textItem ->
@@ -243,8 +239,8 @@ fun ReceiveScreen(
             item {
                 Spacer(Modifier.height(22.dp))
                 EmptyState(
-                    title = "还没有待接收的内容",
-                    subtitle = "电脑端发来文件或文字时会出现在这里；保持连接即可自动刷新。",
+                    title = "暂无待接收文件",
+                    subtitle = "保存至 Download/Aster",
                     icon = {
                         Icon(
                             Icons.Rounded.Download,
@@ -287,7 +283,7 @@ private fun OfferCard(
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (offer.isText) "一段文字" else if (offer.files.size == 1) {
+                        if (offer.isText) "文本" else if (offer.files.size == 1) {
                             offer.files[0].name
                         } else {
                             "${offer.files.size} 个文件"

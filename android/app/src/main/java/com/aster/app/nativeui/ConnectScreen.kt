@@ -1,19 +1,17 @@
 package com.aster.app.nativeui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -111,48 +109,38 @@ fun ConnectScreen(
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .padding(horizontal = 22.dp),
+            .navigationBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(26.dp))
-        Box(
-            Modifier.fillMaxWidth().height(52.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "Aster",
-                style = MaterialTheme.typography.displaySmall,
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-            StarStream(
-                Modifier
-                    .size(42.dp)
-                    .align(Alignment.Center)
-                    .offset(x = (-112).dp),
-            )
-        }
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
+        BrandMark(Modifier.size(88.dp), animated = true)
+        Spacer(Modifier.height(16.dp))
+        Text("Aster 星流", style = MaterialTheme.typography.displaySmall, color = colors.textPrimary)
+        Spacer(Modifier.height(10.dp))
         Text(
-            "把文件，交给星流。",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 42.sp),
-            color = colors.textPrimary,
+            "连接同一 Wi-Fi，扫描电脑端二维码。",
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.textSecondary,
             textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 12.dp),
         )
         Spacer(Modifier.height(26.dp))
-
-        GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
+        InkButton(
+            text = "扫描二维码",
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = Icons.Rounded.QrCodeScanner,
+            enabled = !busy,
+            onClick = onScan,
+        )
+        Spacer(Modifier.height(26.dp))
+        GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp)) {
             Column {
-                Text(
-                    "连接电脑",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(18.dp))
+                Text("手动连接", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                Spacer(Modifier.height(14.dp))
                 GlassTextField(
                     value = address,
                     onValueChange = {
@@ -203,53 +191,9 @@ fun ConnectScreen(
                     loading = busy,
                     onClick = { connect() },
                 )
-                Spacer(Modifier.height(10.dp))
-                SoftButton(
-                    text = "扫描二维码",
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy,
-                    onClick = onScan,
-                )
             }
         }
-
-        Spacer(Modifier.height(24.dp))
-        GlassCard {
-            Column(
-                Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    "怎么连接",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "1  电脑打开 Aster，点「连接手机」",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    "2  输入电脑显示的地址和配对码",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    "3  也可以直接扫描电脑端二维码",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(32.dp))
     }
 
     trustPending?.let { (endpoint, certificate) ->
@@ -307,33 +251,4 @@ fun ConnectScreen(
             },
         )
     }
-}
-
-@Composable
-private fun StepRow(index: Int, text: String) {
-    val colors = AsterTheme.colors
-    Row(
-        Modifier.padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(20.dp)
-                .androidxBackground(colors.ink, 50),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                index.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onInk,
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-    }
-}
-
-private fun Modifier.androidxBackground(color: androidx.compose.ui.graphics.Color, corner: Int = 0): Modifier {
-    val shape = if (corner == 50) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(corner.dp)
-    return this.background(color, shape)
 }

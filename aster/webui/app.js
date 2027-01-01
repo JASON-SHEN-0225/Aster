@@ -567,7 +567,7 @@
     if (error.status === 0) return error.message || "无法连接到电脑。";
     if (error.status === 429) return "操作太频繁，请稍后再试。";
     if (error.status === 404) return "电脑端服务暂时不可用，请确认 Aster 正在运行。";
-    if (error.status === 405 || error.status === 501) return "没有找到 Aster 服务，请确认电脑端已经启动。";
+    if (error.status === 405 || error.status === 501) return "未找到星流服务，请检查电脑端。";
     if (error.status === 507) return "电脑磁盘空间不足，无法接收文件。";
     return error.message || fallback;
   }
@@ -609,11 +609,20 @@
   /* ------------------------------------------------------------------------
      4. 主题
      ------------------------------------------------------------------------ */
+  let themeFrame;
   function applyTheme(theme, options = {}) {
     const next = theme === "light" ? "light" : "dark";
     app.theme = next;
-    document.documentElement.dataset.theme = next;
-    if (ui.metaTheme) ui.metaTheme.setAttribute("content", next === "dark" ? "#070B14" : "#F2F4FB");
+    const root = document.documentElement;
+    if (root.dataset.theme !== next) {
+      root.classList.add("switching-theme");
+      root.dataset.theme = next;
+      cancelAnimationFrame(themeFrame);
+      themeFrame = requestAnimationFrame(() => {
+        themeFrame = requestAnimationFrame(() => root.classList.remove("switching-theme"));
+      });
+    }
+    if (ui.metaTheme) ui.metaTheme.setAttribute("content", next === "dark" ? "#101114" : "#F5F5F7");
     if (options.persist !== false) store.set(STORAGE.theme, next);
     if (ui.themeToggle) {
       ui.themeToggle.setAttribute("aria-label", next === "dark" ? "切换为浅色主题" : "切换为深色主题");
@@ -884,7 +893,7 @@
     if (options.auto) {
       app.autoPairScheduled = true;
       if (ui.pairHint) {
-        ui.pairHint.textContent = "已从链接读取配对码，正在连接电脑…";
+        ui.pairHint.textContent = "正在配对…";
         ui.pairHint.hidden = false;
       }
       window.setTimeout(() => {
@@ -900,7 +909,7 @@
     if (error.status === 403) return "配对码不正确，请核对电脑上显示的 6 位数字。";
     if (error.status === 429) return "尝试次数过多，请等一分钟再试。";
     if (error.status === 404 || error.status === 405 || error.status === 501) {
-      return "没有找到 Aster 服务，请确认电脑端已经启动。";
+      return "未找到星流服务，请检查电脑端。";
     }
     if (error.status === 0) return "无法连接到电脑。";
     return error.message || "连接失败，请重试。";
@@ -1389,7 +1398,7 @@
       const onlinePeers = Array.isArray(state.peers)
         ? state.peers.filter((peer) => peer && peer.online).length
         : 0;
-      ui.peersLabel.textContent = onlinePeers > 0 ? `另有 ${onlinePeers} 台电脑在线` : "仅此一台";
+      ui.peersLabel.textContent = onlinePeers > 0 ? `另有 ${onlinePeers} 台电脑在线` : "1 台电脑在线";
       if (ui.peersChip) {
         const names = (state.peers || [])
           .filter((peer) => peer && peer.online)
@@ -1487,7 +1496,7 @@
       ui.offersCount.hidden = pending.length === 0;
     }
     if (ui.offersLabel) {
-      ui.offersLabel.textContent = pending.length > 0 ? "待你接收" : "接收文件";
+      ui.offersLabel.textContent = pending.length > 0 ? "待接收" : "接收文件";
     }
 
     const signature = JSON.stringify(
@@ -2655,7 +2664,7 @@
      ------------------------------------------------------------------------ */
   function canStartUpload(quiet = false) {
     if (!app.state || !app.token) {
-      if (!quiet) showToast("还没有连接到电脑", "error");
+      if (!quiet) showToast("未连接电脑", "error");
       return false;
     }
     if (app.upload && (app.upload.status === "preparing" || app.upload.status === "uploading")) {
@@ -3705,7 +3714,7 @@
       renderDevice();
       renderSettings();
     } else if (failure && failure.status !== 401) {
-      showToast(friendlyError(failure, "名称没有保存成功，请重试。"), "error", 3600);
+      showToast(friendlyError(failure, "名称保存失败，请重试。"), "error", 3600);
     }
   }
 
@@ -3735,7 +3744,7 @@
     } catch (error) {
       ui.httpsToggle.setAttribute("aria-checked", current ? "true" : "false");
       if (error.status !== 401) {
-        showToast(friendlyError(error, "HTTPS 设置没有保存。"), "error", 3600);
+        showToast(friendlyError(error, "HTTPS 设置保存失败。"), "error", 3600);
       }
     } finally {
       app.httpsBusy = false;
@@ -3790,7 +3799,7 @@
       setSRStatus(next ? "自动接受已开启" : "自动接受已关闭");
     } catch (error) {
       ui.autoAcceptToggle.setAttribute("aria-checked", current ? "true" : "false");
-      if (error.status !== 401) showToast(friendlyError(error, "设置没有保存。"), "error", 3600);
+      if (error.status !== 401) showToast(friendlyError(error, "设置保存失败。"), "error", 3600);
     } finally {
       app.autoAcceptBusy = false;
       ui.autoAcceptToggle.disabled = false;
@@ -4126,6 +4135,14 @@
     ui.modeButtons.forEach((button) => {
       button.addEventListener("click", () => setSendMode(button.dataset.mode));
     });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("button:not(.bottom-nav-item), .dropzone");
+      if (!button || reduce.matches || !button.animate) return;
+      button.animate([
+        { scale: ".95" }, { scale: "1.025", offset: .54 }, { scale: "1" },
+      ], { duration: 300, easing: "cubic-bezier(.2,.75,.3,1)" });
+    }, true);
     ui.tabButtons.forEach((button) => {
       button.addEventListener("click", () => {
         if (button.dataset.tab === "settings") {

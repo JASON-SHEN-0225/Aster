@@ -2,18 +2,21 @@
    API / SSE / 下载请求永远走网络，绝不缓存。 */
 "use strict";
 
-const CACHE_NAME = "aster-shell-v10-4.2.0";
+const CACHE_NAME = "aster-shell-v12-4.2.1";
 const BASE = new URL("./", self.location.href);
 const SHELL_PATHS = [
   "./",
   "./index.html",
-  "./style.css",
-  "./app.js",
-  "./manifest.webmanifest",
-  "./icons/icon.svg",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
+  "./style.css?v=421b",
+  "./theme-4.css?v=421b",
+  "./icons/prism.svg?v=421b",
+  "./app.js?v=421b",
+  "./dock.js?v=421b",
+  "./manifest.webmanifest?v=421b",
+  "./icons/icon.svg?v=421b",
+  "./icons/icon-192.png?v=421b",
+  "./icons/icon-512.png?v=421b",
+  "./icons/icon-maskable-512.png?v=421b",
 ];
 const SHELL_URLS = SHELL_PATHS.map((path) => new URL(path, BASE).href);
 const INDEX_URL = new URL("./index.html", BASE).href;

@@ -102,21 +102,21 @@ fun MainScaffold(
                         (
                             slideInHorizontally(
                                 animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
-                                initialOffsetX = { fullWidth -> direction * fullWidth / 5 },
-                            ) + fadeIn(tween(durationMillis = 220)) +
+                                initialOffsetX = { fullWidth -> direction * fullWidth / 12 },
+                            ) + fadeIn(tween(durationMillis = 180)) +
                                 scaleIn(
-                                    initialScale = 0.95f,
+                                    initialScale = 0.985f,
                                     animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
                                     transformOrigin = pageOrigin,
                                 )
                         ) togetherWith (
                             slideOutHorizontally(
-                                animationSpec = tween(durationMillis = 210),
-                                targetOffsetX = { fullWidth -> -direction * fullWidth / 8 },
-                            ) + fadeOut(tween(durationMillis = 160)) +
+                                animationSpec = tween(durationMillis = 165),
+                                targetOffsetX = { fullWidth -> -direction * fullWidth / 16 },
+                            ) + fadeOut(tween(durationMillis = 110)) +
                                 scaleOut(
                                     targetScale = 0.975f,
-                                    animationSpec = tween(durationMillis = 210),
+                                    animationSpec = tween(durationMillis = 165),
                                     transformOrigin = pageOrigin,
                                 )
                         )
@@ -185,7 +185,7 @@ private fun ConnectionStrip(state: NativeUiState, onRetry: () -> Unit) {
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusDot(active = state.phase == ConnectionPhase.CONNECTING, color = if (state.phase == ConnectionPhase.DEGRADED) colors.amber else colors.jade)
+        StatusDot(active = state.phase == ConnectionPhase.CONNECTING, color = if (state.phase == ConnectionPhase.DISCONNECTED) colors.danger else colors.amber)
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
             Text(

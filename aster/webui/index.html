@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
   <meta name="description" content="Aster 星流">
   <meta name="application-name" content="Aster 星流">
-  <meta name="theme-color" content="#F4F7FB" id="meta-theme">
+  <meta name="theme-color" content="#F5F5F7" id="meta-theme">
   <meta name="color-scheme" content="dark light">
   <meta name="format-detection" content="telephone=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,11 +13,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Aster">
   <title>Aster · 星流</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="theme-4.css">
+  <link rel="manifest" href="manifest.webmanifest?v=421b">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=421b">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=421b">
+  <link rel="stylesheet" href="style.css?v=421b">
+  <link rel="stylesheet" href="theme-4.css?v=421b">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -26,20 +26,19 @@
   <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="brand-grad" x1="3.4" y1="3.2" x2="20.6" y2="20.8" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#111114"></stop>
-        <stop offset=".46" stop-color="#2A2A2F"></stop>
-        <stop offset="1" stop-color="#1A9E6F"></stop>
+        <stop offset="0" stop-color="#0053B8"></stop>
+        <stop offset=".46" stop-color="#0973E7"></stop>
+        <stop offset="1" stop-color="#53BAFF"></stop>
       </linearGradient>
       <linearGradient id="orbit-grad" x1="3.4" y1="5.2" x2="20.6" y2="18.8" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#111114"></stop>
-        <stop offset=".55" stop-color="#2A2A2F"></stop>
-        <stop offset="1" stop-color="#1A9E6F"></stop>
+        <stop offset="0" stop-color="#0053B8"></stop>
+        <stop offset=".55" stop-color="#0973E7"></stop>
+        <stop offset="1" stop-color="#53BAFF"></stop>
       </linearGradient>
     </defs>
 
-    <symbol id="i-aster" viewBox="0 0 24 24">
-      <path d="M12 1.5C13.3 7 17 10.7 22.5 12 17 13.3 13.3 17 12 22.5 10.7 17 7 13.3 1.5 12 7 10.7 10.7 7 12 1.5Z" fill="url(#brand-grad)"></path>
-      <circle cx="20.3" cy="4.2" r="1.05" fill="#1A9E6F"></circle>
+    <symbol id="i-aster" viewBox="0 0 100 100">
+      <path fill="currentColor" d="M7 49L32 19Q36 14 42 14H85L72 30H45L29 49Z M15 86L28 70H55L71 51H93L68 81Q64 86 58 86Z M26 62L46 38H74L54 62Z"></path>
     </symbol>
     <symbol id="i-upload" viewBox="0 0 24 24">
       <path d="M12 16.2V4.4m0 0 4.2 4.2M12 4.4 7.8 8.6M4 15.8v2.4A1.8 1.8 0 0 0 5.8 20h12.4a1.8 1.8 0 0 0 1.8-1.8v-2.4"></path>
@@ -150,25 +149,18 @@
 
   <!-- 启动过渡 -->
   <div id="boot-view" class="boot-view" role="status" aria-live="polite">
-    <div class="boot-emblem" aria-hidden="true">
-      <span class="orbit orbit-slow"></span>
-      <span class="orbit orbit-fast"></span>
-      <svg class="boot-logo"><use href="#i-aster"></use></svg>
-    </div>
-    <p class="boot-title">正在唤醒星流</p>
+    <img class="boot-emblem prism" alt="" src="icons/prism.svg?v=421b">
+    <p class="boot-title">正在连接…</p>
   </div>
 
   <!-- 配对 -->
   <section id="pair-view" class="pair-view" aria-labelledby="pair-title" hidden>
     <div class="pair-aurora" aria-hidden="true"></div>
     <div class="pair-card glass">
-      <div class="pair-emblem" aria-hidden="true">
-        <span class="orbit orbit-slow"></span>
-        <span class="orbit orbit-fast"></span>
-        <svg class="pair-logo"><use href="#i-aster"></use></svg>
-      </div>
+      <img class="pair-emblem prism" alt="" src="icons/prism.svg?v=421b">
       <p class="eyebrow pair-eyebrow" hidden></p>
-      <h1 id="pair-title" class="pair-title">连接 <span class="gradient-text">Aster</span></h1>
+      <h1 id="pair-title" class="pair-title">连接电脑</h1>
+      <p class="pair-intro">在电脑上点「显示二维码」查看配对码。</p>
 
       <form id="pair-form" class="pair-form" novalidate>
         <div class="field">
@@ -220,7 +212,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand" aria-label="Aster 星流">
-          <span class="brand-mark" aria-hidden="true"><svg class="brand-logo"><use href="#i-aster"></use></svg></span>
+          <img class="brand-prism" alt="" src="icons/prism.svg?v=421b" width="34" height="34">
           <span class="brand-words">
             <span class="brand-name">Aster</span>
             <span class="brand-cn">星流</span>
@@ -274,11 +266,11 @@
         <div class="hero-meta">
           <span class="mini-chip">
             <svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>
-            本网页 <strong id="web-name">网页端设备</strong>
+            本机 <strong id="web-name">网页端设备</strong>
           </span>
           <span id="peers-chip" class="mini-chip">
             <svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
-            <span id="peers-label">仅此一台</span>
+            <span id="peers-label">1 台电脑在线</span>
           </span>
         </div>
       </section>
@@ -286,7 +278,7 @@
       <!-- 待接收 -->
       <section id="offers-section" class="section offers-section receive-tab-only" aria-labelledby="offers-title" hidden>
         <div class="section-head">
-          <h2 id="offers-title"><span class="live-dot" aria-hidden="true"></span><span id="offers-label">待你接收</span></h2>
+          <h2 id="offers-title"><span class="live-dot" aria-hidden="true"></span><span id="offers-label">待接收</span></h2>
           <span id="offers-count" class="count-badge">0</span>
         </div>
         <div id="offers-list" class="stack"></div>
@@ -295,9 +287,9 @@
       <!-- 发送 -->
       <section class="section actions-section send-tab-only files-mode-only" aria-label="发送文件或文本">
         <button id="send-files" class="send-btn" type="button">
-          <span class="send-orb" aria-hidden="true"><svg class="icon"><use href="#i-upload"></use></svg></span>
+          <img class="send-prism" alt="" src="icons/prism.svg?v=421b" width="64" height="64">
           <span class="send-copy">
-            <strong>发送文件</strong>
+            <strong>选择文件</strong><span>支持多选</span>
           </span>
           <span class="send-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"></use></svg></span>
         </button>
@@ -316,7 +308,7 @@
         <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="拖拽文件到此处，或点击选择文件">
           <span class="dropzone-icon" aria-hidden="true"><svg class="icon"><use href="#i-upload"></use></svg></span>
           <span class="dropzone-copy">
-            <strong>拖拽文件到这里</strong>
+            <strong>拖放文件或文件夹</strong>
           </span>
         </div>
 
@@ -336,7 +328,7 @@
         <div id="transfers-list" class="stack"></div>
         <div id="transfers-empty" class="empty-card glass">
           <span class="empty-emblem" aria-hidden="true"><svg class="empty-logo"><use href="#i-aster"></use></svg></span>
-          <p>还没有开始传输</p>
+          <p>暂无传输任务</p>
         </div>
       </section>
 
@@ -361,7 +353,7 @@
           <div id="texts-list" class="texts-list"></div>
           <button id="texts-toggle" class="texts-toggle" type="button" hidden>展开全部</button>
         </div>
-        <p id="texts-empty" class="empty-inline">最近还没有文本记录</p>
+        <p id="texts-empty" class="empty-inline">暂无文本记录</p>
       </section>
 
       <!-- 历史 -->
@@ -415,7 +407,7 @@
     </header>
     <div class="sheet-body">
       <div id="history-sheet-list" class="history-list"></div>
-      <p id="history-sheet-empty" class="empty-inline" hidden>还没有历史记录</p>
+      <p id="history-sheet-empty" class="empty-inline" hidden>暂无历史记录</p>
     </div>
   </aside>
 
@@ -500,7 +492,7 @@
       </section>
 
       <section class="settings-group" aria-labelledby="settings-computer-title">
-        <h3 id="settings-computer-title" class="settings-group-title">这台电脑</h3>
+        <h3 id="settings-computer-title" class="settings-group-title">电脑</h3>
         <div class="setting-row setting-row-static">
           <span class="setting-copy"><span>电脑名称</span></span>
           <span id="settings-device-name" class="setting-value">—</span>
@@ -549,7 +541,7 @@
       </section>
 
       <section class="settings-group" aria-labelledby="settings-update-title">
-        <h3 id="settings-update-title" class="settings-group-title">版本与更新</h3>
+        <h3 id="settings-update-title" class="settings-group-title">关于</h3>
         <div class="setting-row setting-row-static">
           <span class="setting-copy"><span id="settings-version-label">当前版本</span></span>
           <span id="settings-app-version" class="setting-value">—</span>
@@ -567,7 +559,7 @@
         <div id="update-download-row" class="setting-row" hidden>
           <span class="setting-copy">
             <span id="update-download-label">下载新版本</span>
-            <small>将打开最新版本的下载地址</small>
+            <small>打开官网下载页</small>
           </span>
           <button id="update-download" class="btn btn-primary btn-xs" type="button">下载</button>
         </div>
@@ -581,7 +573,7 @@
     <div class="sheet-grabber" aria-hidden="true"></div>
     <header class="sheet-head">
       <div>
-        <h2 id="send-sheet-title">确认文件</h2>
+        <h2 id="send-sheet-title">确认发送</h2>
       </div>
       <button id="send-close" class="icon-btn" type="button" aria-label="关闭发送面板">
         <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
@@ -741,6 +733,7 @@
     </div>
   </template>
 
-  <script src="app.js" defer></script>
+  <script src="app.js?v=421b" defer></script>
+  <script src="dock.js?v=421b" defer></script>
 </body>
 </html>

@@ -11,7 +11,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +89,7 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlin.math.abs
 
 /**
  * AndroidLiquidGlass (io.github.kyant0:backdrop) integration.
@@ -147,15 +152,14 @@ fun Modifier.liquidGlass(
         backdrop = backdrop ?: host,
         shape = { shape },
         effects = {
-            // 更强的边缘折射：默认 75% 时约 1.64x，让按钮 / 卡片 / 胶囊四周都能看到明显液体弯折与色散。
-            val k = 0.55f + 1.45f * tuning.strength
+            val k = 0.42f + 0.85f * tuning.strength
             if (vibrancy) vibrancy()
             if (blur > 0.dp) blur(blur.toPx() * k)
             if (refractionHeight > 0.dp && refractionAmount > 0.dp) {
                 lens(
                     refractionHeight = refractionHeight.toPx() * k,
                     refractionAmount = refractionAmount.toPx() * k,
-                    chromaticAberration = chromaticAberration,
+                    chromaticAberration = chromaticAberration && tuning.strength > 0.02f,
                 )
             }
         },
@@ -163,11 +167,11 @@ fun Modifier.liquidGlass(
         shadow = shadow,
         innerShadow = innerShadow,
         layerBlock = layerBlock,
-        onDrawSurface = {
-            drawRect(surface)
-            overlay?.invoke(this)
-        },
     )
+        // backdrop 1.0.1 disables automatic draw invalidation on modifier updates.
+        // Paint the current tint with the content, so text and fill change in one draw.
+        .background(surface, shape)
+        .then(if (overlay != null) Modifier.clip(shape).drawBehind(overlay) else Modifier)
 }
 
 enum class GlassButtonStyle { Primary, Secondary }
@@ -191,13 +195,13 @@ fun LiquidGlassButton(
     val pressed by interaction.collectIsPressedAsState()
     val active = enabled && !loading
     val scale by animateFloatAsState(
-        targetValue = if (pressed && active) 0.93f else 1f,
+        targetValue = if (pressed && active) 0.957f else 1f,
         animationSpec = spring(dampingRatio = 0.48f, stiffness = 720f),
         label = "glassButtonScale",
     )
     // 参考 ui-moments Ink Switch / Leaf Tabs 的果冻挤压：按下瞬间横向略撑、纵向略压，松手过冲回弹。
     val stretch by animateFloatAsState(
-        targetValue = if (pressed && active) 1.055f else 1f,
+        targetValue = if (pressed && active) 1.023f else 1f,
         animationSpec = spring(dampingRatio = 0.42f, stiffness = 640f),
         label = "glassButtonStretch",
     )
@@ -228,16 +232,16 @@ fun LiquidGlassButton(
         GlassButtonStyle.Primary -> colors.primaryButton.copy(
             alpha = when {
                 !enabled -> 0.36f
-                colors.isDark -> 0.74f
-                else -> 0.86f
+                colors.isDark -> 0.96f
+                else -> 0.98f
             },
         )
         GlassButtonStyle.Secondary ->
-            if (colors.isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.56f)
+            colors.primaryButton.copy(alpha = 0.11f)
     }
     val contentColor = when (style) {
         GlassButtonStyle.Primary -> colors.onPrimaryButton.copy(alpha = if (enabled) 1f else 0.55f)
-        GlassButtonStyle.Secondary -> if (enabled) colors.textPrimary else colors.textFaint
+        GlassButtonStyle.Secondary -> if (enabled) colors.primaryButton else colors.textFaint
     }
     Box(
         modifier
@@ -252,15 +256,16 @@ fun LiquidGlassButton(
                 blur = if (style == GlassButtonStyle.Primary) 3.dp else 5.dp,
                 refractionHeight = 16.dp,
                 refractionAmount = 26.dp,
-                highlight = { Highlight.Default.copy(alpha = if (colors.isDark) 0.7f else 0.9f) },
+                highlight = { Highlight.Default.copy(alpha = if (colors.isDark) 0.55f else 0.64f) },
                 shadow = {
                     Shadow(
                         radius = if (style == GlassButtonStyle.Primary) 16.dp else 12.dp,
-                        color = Color.Black.copy(alpha = if (colors.isDark) 0.32f else 0.12f),
+                        color = Color.Black.copy(alpha = if (colors.isDark) 0.2f else 0.065f),
                     )
                 },
             )
             .clip(GlassCapsule)
+            .pressLight(interaction, if (style == GlassButtonStyle.Primary) Color.White else colors.primaryButton)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -368,6 +373,7 @@ fun LiquidGlassIconButton(
                 },
             )
             .clip(CircleShape)
+            .pressLight(interaction, colors.primaryButton)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -416,19 +422,26 @@ fun <T> LiquidGlassSegmented(
     height: Dp = 52.dp,
 ) {
     val colors = AsterTheme.colors
+    if (options.isEmpty()) return
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
-    val thumbIndex = remember { androidx.compose.animation.core.Animatable(selectedIndex.toFloat()) }
-    val scope = rememberCoroutineScope()
+    val selectedNow by rememberUpdatedState(selectedIndex)
+    val thumbIndex = remember { Animatable(selectedIndex.toFloat()) }
+    val motion = rememberControlMotion()
+    var settlingFrom by remember { mutableStateOf<Float?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
     val thumbStretch by animateFloatAsState(
-        targetValue = if (dragging) 1.05f else 1f,
+        targetValue = if (dragging) 1.04f + .075f * lensStretch(motion.speed) else 1f,
         animationSpec = spring(dampingRatio = 0.48f, stiffness = 520f),
         label = "segThumbStretch",
     )
     val latestOnSelect by rememberUpdatedState(onSelect)
     LaunchedEffect(selectedIndex, dragging) {
         if (!dragging) {
+            settlingFrom?.let {
+                thumbIndex.snapTo(it)
+                settlingFrom = null
+            }
             thumbIndex.animateTo(
                 targetValue = selectedIndex.toFloat(),
                 animationSpec = spring(dampingRatio = 0.58f, stiffness = 430f),
@@ -439,32 +452,41 @@ fun <T> LiquidGlassSegmented(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .pointerInput(options.size) {
+            .pointerInput(options) {
                 if (options.size < 2) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val pad = 4.dp.toPx()
                     val segment = (size.width - pad * 2f) / options.size
                     if (segment <= 0f) return@awaitEachGesture
-                    val start = ((down.position.x - pad) / segment).toInt().coerceIn(0, options.size - 1)
-                    var moved = false
-                    drag(down.id) { change ->
-                        if (!moved) {
-                            moved = true
-                            dragging = true
-                            dragValue = thumbIndex.value.coerceIn(0f, (options.size - 1).toFloat())
-                        }
-                        dragValue = ((change.position.x - pad) / segment - 0.5f)
-                            .coerceIn(0f, (options.size - 1).toFloat())
+                    // The tab buttons handle taps. Only intercept an actual horizontal drag.
+                    val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
                         change.consume()
+                    } ?: return@awaitEachGesture
+                    val last = options.lastIndex.toFloat()
+                    motion.begin(down.position.x / segment, down.uptimeMillis)
+                    dragging = true
+                    fun update(x: Float, time: Long) {
+                        dragValue = ((x - pad) / segment - .5f).coerceIn(0f, last)
+                        motion.move(x / segment, time)
                     }
-                    if (moved) {
-                        val target = dragValue.roundToInt().coerceIn(0, options.size - 1)
-                        scope.launch { thumbIndex.snapTo(target.toFloat()) }
+                    var completed = false
+                    try {
+                        update(first.position.x, first.uptimeMillis)
+                        completed = horizontalDrag(first.id) { change ->
+                            update(change.position.x, change.uptimeMillis)
+                            change.consume()
+                        }
+                        if (completed) {
+                            val up = currentEvent.changes.firstOrNull { it.id == first.id } ?: currentEvent.changes.first()
+                            motion.release(up.uptimeMillis)
+                            val target = dragValue.roundToInt()
+                            if (target != selectedNow) latestOnSelect(options[target])
+                        }
+                    } finally {
+                        if (!completed) motion.cancel()
+                        settlingFrom = dragValue
                         dragging = false
-                        if (target != selectedIndex) latestOnSelect(options[target])
-                    } else {
-                        if (start != selectedIndex) latestOnSelect(options[start])
                     }
                 }
             },
@@ -492,16 +514,19 @@ fun <T> LiquidGlassSegmented(
             modifier = Modifier
                 .padding(horizontal = 4.dp)
                 .graphicsLayer {
-                    translationX = (if (dragging) dragValue else thumbIndex.value) * segmentPx -
-                        (thumbStretch - 1f) * segmentPx * 0.5f
-                    scaleX = thumbStretch
+                    val x = (if (dragging) dragValue else settlingFrom ?: thumbIndex.value) * segmentPx
+                    val drift = motion.displacement
+                    translationX = (x + 12.dp.toPx() * drift)
+                        .coerceIn(0f, segmentPx * options.lastIndex)
+                    scaleX = thumbStretch + abs(drift) * .065f
+                    scaleY = 1f + (thumbStretch - 1f) * .7f - abs(drift) * .10f
                 }
                 .width(with(density) { (segmentPx - 0f).coerceAtLeast(1f).toDp() })
                 .fillMaxHeight()
                 .padding(vertical = 4.dp)
                 .liquidGlass(
                     shape = GlassCapsule,
-                    surface = if (colors.isDark) Color.White.copy(alpha = 0.18f) else colors.jade.copy(alpha = 0.20f),
+                    surface = if (colors.isDark) Color.White.copy(alpha = 0.18f) else colors.primaryButton.copy(alpha = 0.14f),
                     blur = 3.dp,
                     refractionHeight = 16.dp,
                     refractionAmount = 28.dp,
@@ -699,21 +724,17 @@ fun LiquidGlassSlider(
     val host = LocalGlassBackdrop.current
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
-    val animated by animateFloatAsState(
-        targetValue = fraction,
-        animationSpec = spring(dampingRatio = 0.84f, stiffness = 760f),
-        label = "glassSlider",
-    )
+    val motion = rememberControlMotion()
+    val tuning = LocalGlassTuning.current
     var pressed by remember { mutableStateOf(false) }
-    // 手指按住时完全跟手，松手后再由弹簧补齐视觉位置。
-    val shown = if (pressed) fraction else animated
+    val shown = fraction
     val press by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.86f, stiffness = 900f, visibilityThreshold = 0.001f),
         label = "glassSliderPress",
     )
     val thumbScale by animateFloatAsState(
-        targetValue = if (pressed) 1.34f else 1f,
+        targetValue = if (pressed) 1.24f + .18f * lensStretch(motion.speed) else 1f,
         animationSpec = spring(dampingRatio = 0.58f, stiffness = 700f),
         label = "glassSliderThumb",
     )
@@ -734,24 +755,51 @@ fun LiquidGlassSlider(
     }
     val touchModifier = Modifier
         .height(48.dp)
+        .semantics {
+            setProgress { requested ->
+                latest(requested.coerceIn(valueRange))
+                true
+            }
+        }
+        .progressSemantics(value, valueRange)
         .pointerInput(valueRange) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
+                val unit = 72.dp.toPx()
+                val usable = (size.width - 40.dp.toPx()).coerceAtLeast(1f)
+                fun update(x: Float) {
+                    val f = ((x - 20.dp.toPx()) / usable).coerceIn(0f, 1f)
+                    latest(valueRange.start + span * f)
+                }
+                motion.begin(down.position.x / unit, down.uptimeMillis)
                 pressed = true
+                var finished = false
                 try {
-                    val width = size.width.toFloat().coerceAtLeast(1f)
-                    val thumbPx = 40.dp.toPx()
-                    fun update(x: Float) {
-                        val usable = (width - thumbPx).coerceAtLeast(1f)
-                        val f = ((x - thumbPx / 2f) / usable).coerceIn(0f, 1f)
-                        latest(valueRange.start + span * f)
+                    val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
+                        change.consume()
                     }
-                    update(down.position.x)
-                    drag(down.id) { change ->
+                    if (first == null) {
+                        val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                        if (up != null && up.changedToUpIgnoreConsumed() && !up.isConsumed) {
+                            update(up.position.x)
+                            up.consume()
+                        }
+                        return@awaitEachGesture
+                    }
+                    motion.move(first.position.x / unit, first.uptimeMillis)
+                    update(first.position.x)
+                    finished = horizontalDrag(first.id) { change ->
+                        motion.move(change.position.x / unit, change.uptimeMillis)
                         update(change.position.x)
                         change.consume()
                     }
+                    if (finished) {
+                        val up = currentEvent.changes.firstOrNull { it.id == first.id } ?: currentEvent.changes.first()
+                        update(up.position.x)
+                        motion.release(up.uptimeMillis)
+                    }
                 } finally {
+                    if (!finished) motion.cancel()
                     pressed = false
                 }
             }
@@ -785,7 +833,7 @@ fun LiquidGlassSlider(
                     .clip(GlassCapsule)
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(colors.jade.copy(alpha = 0.82f), colors.jade),
+                            colors = listOf(colors.primaryButton.copy(alpha = 0.82f), colors.primaryButton),
                         ),
                     ),
             )
@@ -799,7 +847,7 @@ fun LiquidGlassSlider(
                     lens(
                         // 静止时也保留一圈可见的折射 / 色散光边，触摸后迅速增强并随滑块移动。
                         refractionHeight = (12.dp.toPx() + 10.dp.toPx() * press),
-                        refractionAmount = (18.dp.toPx() + 14.dp.toPx() * press),
+                        refractionAmount = (11.dp.toPx() + 14.dp.toPx() * press + 5.dp.toPx() * abs(motion.displacement)) * (.30f + tuning.strength),
                         chromaticAberration = true,
                     )
                 },
@@ -824,14 +872,13 @@ fun LiquidGlassSlider(
                 },
                 layerBlock = {
                     // 参考 Notch Slider：按下时中间凸起、滑钮横向变宽并略微压扁，松手弹回。
-                    scaleX = thumbScale * (1f + 0.12f * press)
-                    scaleY = thumbScale * (1f - 0.05f * press)
+                    scaleX = thumbScale * (1f + .12f * press + .10f * abs(motion.displacement))
+                    scaleY = thumbScale * (1f - .075f * press - .15f * abs(motion.displacement))
                 },
-                onDrawSurface = {
-                    drawRect(
-                        Color.White.copy(alpha = 0.88f * (1f - press) + 0.16f * press),
-                    )
-                },
+            ).background(
+                (if (colors.isDark) Color(0xFFC9DEFF) else Color.White)
+                    .copy(alpha = .89f - .72f * press),
+                GlassCapsule,
             )
         } else {
             Modifier
@@ -840,7 +887,11 @@ fun LiquidGlassSlider(
         }
         Box(
             Modifier
-                .offset { IntOffset((travel.toPx() * shown).roundToInt(), 0) }
+                .offset {
+                    val spanPx = travel.toPx()
+                    val position = spanPx * shown + 18.dp.toPx() * motion.displacement
+                    IntOffset(position.coerceIn(0f, spanPx).roundToInt(), 0)
+                }
                 .size(thumbWidth, thumbHeight)
                 .then(thumbGlass),
         )

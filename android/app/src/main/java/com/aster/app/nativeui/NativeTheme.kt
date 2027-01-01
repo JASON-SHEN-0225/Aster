@@ -1,7 +1,10 @@
 package com.aster.app.nativeui
 
 import android.app.Activity
-import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
+import com.aster.app.R
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -14,11 +17,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,12 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -43,19 +40,18 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -86,58 +82,58 @@ data class AsterColors(
     val hairline: Color,
     val backgroundTop: Color,
     val backgroundBottom: Color,
-    val meshGreen: Color,
+    val meshTop: Color,
     val meshIce: Color,
-    val meshWarm: Color,
+    val meshBottom: Color,
     val primaryButton: Color,
     val onPrimaryButton: Color,
 )
 
 private fun lightColors() = AsterColors(
     isDark = false,
-    ink = Color(0xFF141917),
-    onInk = Color(0xFFF7FAF8),
-    jade = Color(0xFF2F8F6F),
-    amber = Color(0xFFB0813C),
-    danger = Color(0xFFB64B36),
-    textPrimary = Color(0xFF161D1A),
-    textSecondary = Color(0xFF68766F),
-    textFaint = Color(0xFF97A49D),
-    card = Color(0xCCFFFFFF),
-    cardStrong = Color(0xF2FFFFFF),
-    hairline = Color(0x99FFFFFF),
-    backgroundTop = Color(0xFFF5F8F4),
-    backgroundBottom = Color(0xFFEFF4F1),
-    meshGreen = Color(0xB8DDF1E5),
-    meshIce = Color(0xA8E2EEF2),
-    meshWarm = Color(0x88FBEDE4),
-    primaryButton = Color(0xFF161B19),
-    onPrimaryButton = Color(0xFFF8FBF9),
+    ink = Color(0xFF1D1D1F),
+    onInk = Color(0xFFFFFFFF),
+    jade = Color(0xFF087B50),
+    amber = Color(0xFF975308),
+    danger = Color(0xFFBA352E),
+    textPrimary = Color(0xFF1D1D1F),
+    textSecondary = Color(0xFF53565F),
+    textFaint = Color(0xFF686D76),
+    card = Color(0xDCFFFFFF),
+    cardStrong = Color(0xFAFFFFFF),
+    hairline = Color(0x12212C42),
+    backgroundTop = Color(0xFFF5F5F7),
+    backgroundBottom = Color(0xFFEFF2F7),
+    meshTop = Color(0x49C6E1FF),
+    meshIce = Color(0x61E7ECFF),
+    meshBottom = Color(0x58D9E7FF),
+    primaryButton = Color(0xFF0464CE),
+    onPrimaryButton = Color(0xFFFFFFFF),
 )
 
 private fun darkColors() = AsterColors(
     isDark = true,
-    ink = Color(0xFFE9F1EC),
-    onInk = Color(0xFF101513),
-    jade = Color(0xFF63C6A1),
-    amber = Color(0xFFD9AA65),
-    danger = Color(0xFFE08A75),
-    textPrimary = Color(0xFFEAF2ED),
-    textSecondary = Color(0xFF9DACA4),
-    textFaint = Color(0xFF6C7A73),
-    card = Color(0x14FFFFFF),
-    cardStrong = Color(0x1FFFFFFF),
-    hairline = Color(0x1FFFFFFF),
-    backgroundTop = Color(0xFF0B100E),
-    backgroundBottom = Color(0xFF0E1512),
-    meshGreen = Color(0x33478E72),
-    meshIce = Color(0x2E3D6570),
-    meshWarm = Color(0x224F3B30),
-    primaryButton = Color(0xFFEAF2ED),
-    onPrimaryButton = Color(0xFF111614),
+    ink = Color(0xFFF5F5F7),
+    onInk = Color(0xFF15161A),
+    jade = Color(0xFF59D89C),
+    amber = Color(0xFFFFBE60),
+    danger = Color(0xFFFF8278),
+    textPrimary = Color(0xFFF5F5F7),
+    textSecondary = Color(0xFFD2D3DC),
+    textFaint = Color(0xFFA3A7B0),
+    card = Color(0xDC22242A),
+    cardStrong = Color(0xFA2D3038),
+    hairline = Color(0x1CFFFFFF),
+    backgroundTop = Color(0xFF101114),
+    backgroundBottom = Color(0xFF121419),
+    meshTop = Color(0x49264C83),
+    meshIce = Color(0x61233058),
+    meshBottom = Color(0x5820426E),
+    primaryButton = Color(0xFF62AEFF),
+    onPrimaryButton = Color(0xFF071A32),
 )
 
-val LocalAsterColors = staticCompositionLocalOf { lightColors() }
+val LocalAsterColors = compositionLocalOf { lightColors() }
 
 object AsterTheme {
     val colors: AsterColors
@@ -146,24 +142,27 @@ object AsterTheme {
         get() = LocalAsterColors.current
 }
 
+// Android resolves CJK through its system fallback (including OEM Chinese fonts).
+private val headingFace = FontFamily(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
+
 private val asterTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = headingFace,
+        fontWeight = FontWeight.Medium,
         fontSize = 34.sp,
         lineHeight = 40.sp,
         letterSpacing = (-0.8).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
+        fontFamily = headingFace,
+        fontWeight = FontWeight.Medium,
+        fontSize = 30.sp,
+        lineHeight = 38.sp,
         letterSpacing = (-0.4).sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = headingFace,
+        fontWeight = FontWeight.Medium,
         fontSize = 20.sp,
         lineHeight = 26.sp,
         letterSpacing = (-0.2).sp,
@@ -177,13 +176,13 @@ private val asterTypography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
+        fontSize = 16.sp,
         lineHeight = 23.sp,
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
+        fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     labelLarge = TextStyle(
@@ -202,9 +201,9 @@ private val asterTypography = Typography(
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
-        fontSize = 10.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.4.sp,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.sp,
     ),
 )
 
@@ -226,33 +225,33 @@ fun AsterTheme(themeMode: String, glassStrength: Float = 0.75f, content: @Compos
     }
     val colors = remember(dark) { if (dark) darkColors() else lightColors() }
     val scheme = androidx.compose.material3.lightColorScheme(
-        primary = if (dark) colors.ink else colors.ink,
-        onPrimary = colors.onInk,
+        primary = colors.primaryButton,
+        onPrimary = colors.onPrimaryButton,
         secondary = colors.jade,
         onSecondary = Color.White,
         background = colors.backgroundTop,
         onBackground = colors.textPrimary,
         surface = colors.cardStrong,
         onSurface = colors.textPrimary,
-        surfaceVariant = if (dark) Color(0xFF1C2521) else Color(0xFFEDF3EF),
+        surfaceVariant = if (dark) Color(0xFF1C2521) else Color(0xFFEEF0F5),
         onSurfaceVariant = colors.textSecondary,
-        outline = if (dark) Color(0xFF33413B) else Color(0xFFD9E3DD),
+        outline = if (dark) Color(0xFF33413B) else Color(0xFFD8DCE5),
         error = colors.danger,
         onError = Color.White,
     )
     val materialScheme = if (dark) {
         androidx.compose.material3.darkColorScheme(
-            primary = colors.ink,
-            onPrimary = colors.onInk,
+            primary = colors.primaryButton,
+            onPrimary = colors.onPrimaryButton,
             secondary = colors.jade,
             onSecondary = Color(0xFF07110C),
             background = colors.backgroundTop,
             onBackground = colors.textPrimary,
-            surface = Color(0xFF141C18),
+            surface = Color(0xFF22242A),
             onSurface = colors.textPrimary,
-            surfaceVariant = Color(0xFF1F2924),
+            surfaceVariant = Color(0xFF30333A),
             onSurfaceVariant = colors.textSecondary,
-            outline = Color(0xFF35433C),
+            outline = Color(0xFF42454A),
             error = colors.danger,
             onError = Color(0xFF1A0904),
         )
@@ -326,7 +325,7 @@ fun AirBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit
             val shift = drift * 0.06f
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(colors.meshGreen, Color.Transparent),
+                    colors = listOf(colors.meshTop, Color.Transparent),
                     center = Offset(w * (0.12f + shift), h * 0.06f),
                     radius = w * 0.85f,
                 ),
@@ -344,32 +343,12 @@ fun AirBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(colors.meshWarm, Color.Transparent),
+                    colors = listOf(colors.meshBottom, Color.Transparent),
                     center = Offset(w * (0.25f - shift), h * 0.9f),
                     radius = w * 0.7f,
                 ),
                 radius = w * 0.7f,
                 center = Offset(w * (0.25f - shift), h * 0.9f),
-            )
-            // 为液态玻璃折射增加两块更饱和的色斑（深浅主题都可见）。
-            val accentAlpha = if (colors.isDark) 0.30f else 0.26f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(colors.jade.copy(alpha = accentAlpha), Color.Transparent),
-                    center = Offset(w * (0.78f + shift), h * 0.62f),
-                    radius = w * 0.48f,
-                ),
-                radius = w * 0.48f,
-                center = Offset(w * (0.78f + shift), h * 0.62f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(colors.amber.copy(alpha = accentAlpha * 0.8f), Color.Transparent),
-                    center = Offset(w * (0.08f - shift), h * 0.52f),
-                    radius = w * 0.42f,
-                ),
-                radius = w * 0.42f,
-                center = Offset(w * (0.08f - shift), h * 0.52f),
             )
             }
         }
@@ -380,7 +359,7 @@ fun AirBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    corner: Int = 26,
+    corner: Int = 23,
     strong: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(20.dp),
     onClick: (() -> Unit)? = null,
@@ -398,9 +377,9 @@ fun GlassCard(
             highlight = { Highlight.Ambient },
             shadow = {
                 Shadow(
-                    radius = 18.dp,
-                    offset = DpOffset(0.dp, 6.dp),
-                    color = Color.Black.copy(alpha = if (colors.isDark) 0.30f else 0.08f),
+                    radius = 11.dp,
+                    offset = DpOffset(0.dp, 3.dp),
+                    color = Color.Black.copy(alpha = if (colors.isDark) 0.16f else 0.037f),
                 )
             },
         )
@@ -431,7 +410,7 @@ fun InkButton(
         enabled = enabled,
         loading = loading,
         height = 54.dp,
-        horizontalPadding = 26.dp,
+        horizontalPadding = 16.dp,
         leadingIcon = leadingIcon,
         flightKey = flightKey,
     )
@@ -451,7 +430,7 @@ fun SoftButton(
         style = GlassButtonStyle.Secondary,
         enabled = enabled,
         height = 50.dp,
-        horizontalPadding = 22.dp,
+        horizontalPadding = 12.dp,
     )
 }
 
@@ -509,20 +488,20 @@ fun StatusDot(active: Boolean, color: Color = AsterTheme.colors.jade) {
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        text,
         modifier = modifier,
-        style = MaterialTheme.typography.labelSmall,
-        color = AsterTheme.colors.textFaint,
-        letterSpacing = 1.2.sp,
+        style = MaterialTheme.typography.titleMedium,
+        color = AsterTheme.colors.textPrimary,
+        letterSpacing = 0.sp,
     )
 }
 
 @Composable
 fun EmptyState(
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit = { StarStream(modifier = Modifier.size(46.dp)) },
+    icon: @Composable () -> Unit = { BrandMark(modifier = Modifier.size(42.dp)) },
 ) {
     Column(
         modifier
@@ -533,78 +512,34 @@ fun EmptyState(
         icon()
         Spacer(Modifier.height(16.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, color = AsterTheme.colors.textPrimary)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = AsterTheme.colors.textSecondary,
-            textAlign = TextAlign.Center,
-        )
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AsterTheme.colors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
-/** 动态星流图标：缓慢旋转的轨道与星点，呼应 3.1.1 的 StarOrbitView。 */
 @Composable
-fun StarStream(modifier: Modifier = Modifier, animated: Boolean = true) {
-    val colors = AsterTheme.colors
-    val transition = rememberInfiniteTransition(label = "star")
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "angle",
-    )
-    val progress = if (animated) angle else 42f
-    Canvas(modifier) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.minDimension / 2f
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(colors.jade.copy(alpha = 0.22f), Color.Transparent),
-                center = center,
-                radius = radius,
-            ),
-            radius = radius,
-            center = center,
-        )
-        val ringRadius = radius * 0.62f
-        drawCircle(
-            color = colors.textFaint.copy(alpha = 0.28f),
-            radius = ringRadius,
-            center = center,
-            style = Stroke(width = 1.dp.toPx()),
-        )
-        drawCircle(
-            color = colors.ink.copy(alpha = 0.85f),
-            radius = radius * 0.16f,
-            center = center,
-        )
-        val radians = Math.toRadians((progress - 90f).toDouble())
-        val dot = Offset(
-            center.x + (ringRadius * kotlin.math.cos(radians)).toFloat(),
-            center.y + (ringRadius * kotlin.math.sin(radians)).toFloat(),
-        )
-        drawCircle(colors.jade, radius = radius * 0.09f, center = dot)
-        val second = Math.toRadians((progress * 1.6 + 120).toDouble())
-        drawCircle(
-            colors.amber.copy(alpha = 0.9f),
-            radius = radius * 0.055f,
-            center = Offset(
-                center.x + (radius * 0.78f * kotlin.math.cos(second)).toFloat(),
-                center.y + (radius * 0.78f * kotlin.math.sin(second)).toFloat(),
-            ),
-        )
-        val third = Math.toRadians((progress * 1.2 + 250).toDouble())
-        drawCircle(
-            colors.textSecondary.copy(alpha = 0.55f),
-            radius = radius * 0.04f,
-            center = Offset(
-                center.x + (radius * 0.4f * kotlin.math.cos(third)).toFloat(),
-                center.y + (radius * 0.4f * kotlin.math.sin(third)).toFloat(),
-            ),
-        )
+fun BrandMark(modifier: Modifier = Modifier, animated: Boolean = false) {
+    val appear = remember { Animatable(if (animated) .82f else 1f) }
+    if (animated) LaunchedEffect(Unit) {
+        appear.animateTo(1f, spring(dampingRatio = .68f, stiffness = 410f))
     }
+    val border = if (AsterTheme.colors.isDark) Color.White.copy(alpha = .16f) else Color.Transparent
+    Image(
+        painter = painterResource(R.drawable.aster_prism),
+        contentDescription = null,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = appear.value
+                scaleY = appear.value
+                translationY = (1f - appear.value) * 40.dp.toPx()
+            }
+            .border(1.dp, border, RoundedCornerShape(24)),
+    )
 }

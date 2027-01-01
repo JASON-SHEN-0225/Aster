@@ -11,75 +11,75 @@ _ASSET_DIR = Path(
 _CHEVRON = (_ASSET_DIR / "chevron-down.svg").as_posix()
 
 LIGHT = {
-    "bg": "#EEF2F6",
-    "bg_alt": "rgba(17, 17, 20, 0.06)",
+    "bg": "#F5F5F7",
+    "bg_alt": "rgba(38,53,78,0.055)",
     "air_ice": "rgba(220, 234, 247, 0.42)",
     "air_mint": "rgba(220, 240, 232, 0.42)",
     "air_silver": "rgba(240, 237, 232, 0.42)",
-    "card": "rgba(255, 255, 255, 0.58)",
-    "card_alt": "rgba(255, 255, 255, 0.42)",
+    "card": "rgba(255,255,255,0.92)",
+    "card_alt": "rgba(118,128,149,0.09)",
     "glass": "rgba(255, 255, 255, 0.46)",
-    "glass_border": "rgba(255, 255, 255, 0.82)",
+    "glass_border": "rgba(44,58,84,0.06)",
     "hero_a": "rgba(255, 255, 255, 0.66)",
     "hero_b": "rgba(255, 255, 255, 0.40)",
     "hero_border": "rgba(255, 255, 255, 0.86)",
-    "drop_bg": "rgba(255, 255, 255, 0.24)",
-    "text": "#111114",
-    "text2": "#5F6067",
-    "text3": "#97979E",
+    "drop_bg": "rgba(255,255,255,0.68)",
+    "text": "#1D1D1F",
+    "text2": "#484B51",
+    "text3": "#696D76",
     "border": "rgba(17, 17, 20, 0.07)",
     "border_strong": "rgba(17, 17, 20, 0.16)",
-    "accent": "#111114",
-    "accent_hover": "#2A2A2F",
-    "accent_soft": "rgba(17, 17, 20, 0.07)",
+    "accent": "#0667D1",
+    "accent_hover": "#0055B8",
+    "accent_soft": "rgba(0,113,227,0.09)",
     "on_accent": "#FFFFFF",
-    "mint": "#1A9E6F",
-    "mint_soft": "rgba(26, 158, 111, 0.14)",
-    "danger": "#D9480F",
-    "danger_soft": "#FCEFE8",
+    "mint": "#087B50",
+    "mint_soft": "rgba(19,157,97,0.09)",
+    "danger": "#C33932",
+    "danger_soft": "#FFF0EE",
     "success": "#1A9E6F",
     "shadow": "rgba(17, 17, 20, 0.12)",
-    "table_bg": "#F8FAFC",
-    "table_alt": "#F1F5F9",
-    "table_header": "#E4EBF3",
+    "table_bg": "#FFFFFF",
+    "table_alt": "#FAFBFC",
+    "table_header": "#F0F2F6",
     "table_header_text": "#4B5563",
-    "table_border": "#DCE4EE",
+    "table_border": "#E5E8EE",
 }
 
 DARK = {
-    "bg": "#0D0D10",
-    "bg_alt": "rgba(255, 255, 255, 0.07)",
+    "bg": "#101114",
+    "bg_alt": "rgba(220,230,250,0.09)",
     "air_ice": "rgba(22, 32, 44, 0.45)",
     "air_mint": "rgba(20, 36, 31, 0.42)",
     "air_silver": "rgba(36, 33, 30, 0.42)",
-    "card": "rgba(30, 32, 40, 0.56)",
-    "card_alt": "rgba(44, 46, 58, 0.40)",
+    "card": "rgba(34,35,39,0.91)",
+    "card_alt": "rgba(193,209,239,0.09)",
     "glass": "rgba(26, 28, 36, 0.44)",
-    "glass_border": "rgba(255, 255, 255, 0.13)",
+    "glass_border": "rgba(255,255,255,0.085)",
     "hero_a": "rgba(40, 42, 54, 0.60)",
     "hero_b": "rgba(28, 30, 40, 0.40)",
     "hero_border": "rgba(255, 255, 255, 0.15)",
     "drop_bg": "rgba(255, 255, 255, 0.04)",
-    "text": "#F3F4F6",
-    "text2": "#A8A8B0",
-    "text3": "#717178",
+    "text": "#F5F5F7",
+    "text2": "#D2D3D8",
+    "text3": "#ADAEB7",
     "border": "rgba(255, 255, 255, 0.08)",
     "border_strong": "rgba(255, 255, 255, 0.16)",
-    "accent": "#F3F4F6",
-    "accent_hover": "#FFFFFF",
-    "accent_soft": "rgba(255, 255, 255, 0.10)",
-    "on_accent": "#111114",
-    "mint": "#58C79E",
-    "mint_soft": "rgba(88, 199, 158, 0.16)",
-    "danger": "#FF8A65",
+    "accent": "#62AEFF",
+    "accent_hover": "#86C1FF",
+    "accent_soft": "rgba(60,149,255,0.16)",
+    "on_accent": "#071A32",
+    "mint": "#59D89C",
+    "mint_soft": "rgba(57,201,137,0.12)",
+    "danger": "#FF8079",
     "danger_soft": "#3A1D16",
     "success": "#58C79E",
     "shadow": "rgba(0, 0, 0, 0.55)",
-    "table_bg": "#14171D",
-    "table_alt": "#1A1E26",
-    "table_header": "#222936",
+    "table_bg": "#202125",
+    "table_alt": "#25262B",
+    "table_header": "#2B2D32",
     "table_header_text": "#BCC5D2",
-    "table_border": "#2C3442",
+    "table_border": "#34353A",
 }
 
 
@@ -91,7 +91,7 @@ def build_qss(theme: str) -> str:
     p = palette(theme)
     return f"""
     * {{
-        font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+        font-family: "Segoe UI Variable Text", "MiSans", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
     }}
     QMainWindow, QWidget#Root {{
         background: transparent;
@@ -124,14 +124,14 @@ def build_qss(theme: str) -> str:
         background: transparent;
     }}
     QFrame#NavCapsule {{
-        background: {p['glass']};
-        border: 1px solid {p['glass_border']};
+        background: transparent;
+        border: none;
         border-radius: 29px;
     }}
     QLabel#BrandTag {{
         color: {p['text3']};
         font-size: 11.5px;
-        font-weight: 550;
+        font-weight: 500;
         padding: 2px 2px;
         background: transparent;
         border: 0;
@@ -141,27 +141,46 @@ def build_qss(theme: str) -> str:
     }}
     QLabel#BrandName {{
         font-size: 19px;
-        font-weight: 700;
+        font-weight: 600;
         color: {p['text']};
     }}
     QLabel#BrandSub {{
-        font-size: 12.5px;
+        font-size: 13px;
         color: {p['text3']};
         letter-spacing: 2px;
     }}
     QLabel#PhoneState {{
         font-size: 20px;
-        font-weight: 700;
+        font-weight: 600;
         color: {p['text']};
     }}
     QLabel#LocalInfo {{
-        font-size: 14.5px;
-        font-weight: 550;
+        font-size: 14px;
+        font-weight: 500;
         color: {p['text2']};
     }}
+    QPushButton#Link, QPushButton#Link:hover {{
+        background: transparent;
+        padding: 4px 6px;
+        font-size: 13px;
+        color: {p['accent']};
+    }}
+    QPushButton#Link:hover {{ text-decoration: underline; }}
+    QLabel#PairCode {{
+        color: {p['accent']};
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 3px;
+    }}
+    QLabel#PhoneConnection {{
+        color: {p['text3']};
+        font-size: 13px;
+        font-weight: 500;
+    }}
+    QLabel#PhoneConnection[connected="true"] {{ color: {p['mint']}; }}
     QLabel#PageTitle {{
-        font-size: 21px;
-        font-weight: 700;
+        font-size: 29px;
+        font-weight: 550;
         color: {p['text']};
     }}
     QLabel#PageSub {{
@@ -169,17 +188,17 @@ def build_qss(theme: str) -> str:
         color: {p['text3']};
     }}
     QLabel#SectionTitle {{
-        font-size: 15px;
-        font-weight: 650;
+        font-size: 18px;
+        font-weight: 500;
         color: {p['text']};
     }}
     QLabel#Muted {{
         color: {p['text3']};
-        font-size: 12.5px;
+        font-size: 13px;
     }}
     QLabel#Small {{
         color: {p['text3']};
-        font-size: 12.5px;
+        font-size: 13px;
     }}
     QLabel#HeroTitle {{
         font-size: 32px;
@@ -187,16 +206,18 @@ def build_qss(theme: str) -> str:
         color: {p['text']};
     }}
     QLabel#GradientTitle {{
-        font-family: "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
-        font-size: 34px;
-        font-weight: 700;
+        font-family: "MiSans", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+        font-size: 25px;
+        font-weight: 500;
         letter-spacing: 0.5px;
         background: transparent;
     }}
     QFrame#HeroCard {{
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-            stop:0 {p['hero_a']}, stop:0.62 {p['hero_b']}, stop:1 {p['air_ice']});
-        border: 1px solid {p['hero_border']};
+        background: qlineargradient(x1:0, y1:0, x2:0.85, y2:1,
+            stop:0 {'#212A39' if theme == 'dark' else '#EAF1FA'},
+            stop:0.54 {'#1B2433' if theme == 'dark' else '#F3F8FF'},
+            stop:1 {'#23242A' if theme == 'dark' else '#FFFFFF'});
+        border: 1px solid {p['glass_border']};
         border-radius: 26px;
     }}
     QLabel#HeroLead {{
@@ -205,8 +226,8 @@ def build_qss(theme: str) -> str:
     }}
     QPushButton {{
         border: 1px solid transparent;
-        border-radius: 10px;
-        padding: 9px 14px;
+        border-radius: 16px;
+        padding: 8px 14px;
         background: transparent;
         color: {p['text2']};
         font-size: 13px;
@@ -225,10 +246,10 @@ def build_qss(theme: str) -> str:
     QPushButton#Primary {{
         background: {p['accent']};
         color: {p['on_accent']};
-        padding: 12px 20px;
-        font-weight: 650;
+        padding: 10px 20px;
+        font-weight: 500;
         border: 1px solid transparent;
-        border-radius: 16px;
+        border-radius: 19px;
     }}
     QPushButton#Primary:hover {{
         background: {p['accent_hover']};
@@ -237,7 +258,7 @@ def build_qss(theme: str) -> str:
         background: {p['accent_hover']};
     }}
     QPushButton#Primary:disabled {{
-        background: {p['border_strong']};
+        background: {p['bg_alt']};
         color: {p['text3']};
         border-color: transparent;
     }}
@@ -255,6 +276,7 @@ def build_qss(theme: str) -> str:
         background: {p['border']};
         border-color: {p['border_strong']};
     }}
+    QPushButton#Link[copied="true"], QPushButton#Link[copied="true"]:hover,
     QPushButton#Ghost[copied="true"],
     QPushButton#Ghost[copied="true"]:hover,
     QPushButton#Ghost[copied="true"]:focus {{
@@ -266,7 +288,7 @@ def build_qss(theme: str) -> str:
         background: {p['accent_soft']};
         border: 1px solid {p['border']};
         color: {p['text']};
-        font-weight: 650;
+        font-weight: 500;
     }}
     QPushButton#Soft:hover, QPushButton#Soft:focus {{
         background: {p['accent_soft']};
@@ -277,7 +299,7 @@ def build_qss(theme: str) -> str:
         background: {p['danger_soft']};
         border: 1px solid transparent;
         color: {p['danger']};
-        font-weight: 650;
+        font-weight: 500;
     }}
     QPushButton#Danger:hover, QPushButton#Danger:focus {{
         border-color: {p['danger']};
@@ -301,7 +323,7 @@ def build_qss(theme: str) -> str:
         background: {p['accent']};
         border-color: transparent;
         color: {p['on_accent']};
-        font-weight: 650;
+        font-weight: 500;
     }}
     QPushButton#WinBtn, QPushButton#WinCloseBtn {{
         background: transparent;
@@ -333,7 +355,7 @@ def build_qss(theme: str) -> str:
         background: transparent;
         color: {p['text3']};
         font-size: 11px;
-        font-weight: 650;
+        font-weight: 500;
     }}
     QPushButton#SchemeOption:hover {{
         background: {p['border']};
@@ -349,8 +371,8 @@ def build_qss(theme: str) -> str:
         border-radius: 22px;
     }}
     QFrame#DropZone {{
-        border: 1.5px dashed {p['border_strong']};
-        background: {p['drop_bg']};
+        border: none;
+        background: transparent;
         border-radius: 24px;
     }}
     QFrame#DropZone[dragging="true"] {{
@@ -367,16 +389,16 @@ def build_qss(theme: str) -> str:
     QLabel#Pill {{
         background: {p['mint_soft']};
         color: {p['mint']};
-        border-radius: 11px;
-        padding: 5px 12px;
+        border-radius: 14px;
+        padding: 4px 11px;
         font-size: 13px;
-        font-weight: 650;
+        font-weight: 500;
     }}
     QLabel#PillMuted {{
         background: {p['bg_alt']};
         color: {p['text3']};
-        border-radius: 11px;
-        padding: 5px 12px;
+        border-radius: 14px;
+        padding: 4px 11px;
         font-size: 13px;
     }}
     QLineEdit, QTextEdit, QComboBox, QSpinBox {{
@@ -386,7 +408,7 @@ def build_qss(theme: str) -> str:
         padding: 8px 10px;
         color: {p['text']};
         selection-background-color: {p['accent']};
-        selection-color: #FFFFFF;
+        selection-color: {p['on_accent']};
     }}
     QLineEdit:hover, QTextEdit:hover, QSpinBox:hover {{
         border-color: {p['border_strong']};
@@ -530,7 +552,16 @@ def build_qss(theme: str) -> str:
         height: 0;
     }}
     QScrollBar:horizontal {{
-        height: 0;
+        height: 6px;
+        background: transparent;
+    }}
+    QScrollBar::handle:horizontal {{
+        background: {p['border_strong']};
+        min-width: 32px;
+        border-radius: 3px;
+    }}
+    QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
+        width: 0;
     }}
     QTableWidget {{
         background-color: {p['table_bg']};
@@ -561,8 +592,8 @@ def build_qss(theme: str) -> str:
         border: 0;
         border-bottom: 1px solid {p['table_border']};
         padding: 9px 10px;
-        font-size: 12.5px;
-        font-weight: 650;
+        font-size: 13px;
+        font-weight: 500;
     }}
     QHeaderView::section:hover {{
         background-color: {p['table_header']};
@@ -605,7 +636,7 @@ def build_qss(theme: str) -> str:
         color: {p['bg']};
         border-radius: 9px;
         padding: 8px 14px;
-        font-size: 12.5px;
+        font-size: 13px;
     }}
     QSplitter::handle {{
         background: {p['border']};
